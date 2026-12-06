@@ -86,14 +86,16 @@ func TestLookupLLM(t *testing.T) {
 		require.Equal(t, "/v1/chat/completions", r.URL.Path)
 		require.Equal(t, "Bearer test-key", r.Header.Get("Authorization"))
 		var body struct {
-			Model    string `json:"model"`
-			Messages []struct {
+			Model       string  `json:"model"`
+			Temperature float64 `json:"temperature"`
+			Messages    []struct {
 				Role    string `json:"role"`
 				Content string `json:"content"`
 			} `json:"messages"`
 		}
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 		require.Equal(t, "demo-model", body.Model)
+		require.Equal(t, 0.3, body.Temperature)
 		require.Equal(t, "hello", body.Messages[1].Content)
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"phonetic\":\"/həˈloʊ/\",\"definition\":\"used as a greeting\\n用作招呼语\",\"example\":\"Hello, everyone.\",\"notes\":\"口语问候\"}"}}]}`))
 	}))
@@ -208,7 +210,7 @@ func TestLookupLLMNestedObjectContent(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":{"phonetic":"/x/","definition":"d","example":"e","notes":"n"}}}]}`))
 	}))
 	defer srv.Close()
-	got, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "k", Model: "m"}, "hello")
+	got, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "m"}, "hello")
 	require.NoError(t, err)
 	require.Equal(t, "/x/", got.Phonetic)
 	require.Equal(t, "d", got.Definition)
@@ -219,7 +221,7 @@ func TestLookupLLMReasoningContent(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"","reasoning_content":"{\"phonetic\":\"/x/\",\"definition\":\"d\",\"example\":\"e\",\"notes\":\"n\"}"}}]}`))
 	}))
 	defer srv.Close()
-	got, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "k", Model: "m"}, "hello")
+	got, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "m"}, "hello")
 	require.NoError(t, err)
 	require.Equal(t, "/x/", got.Phonetic)
 }
@@ -229,7 +231,7 @@ func TestLookupLLMTruncatedJSON(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"length","message":{"content":"{\"phonetic\":\"/x/\",\"definition\":\"partial"}}]}`))
 	}))
 	defer srv.Close()
-	_, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "k", Model: "m"}, "hello")
+	_, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "m"}, "hello")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "cut off")
 }
@@ -239,4 +241,79 @@ func TestEnsureJSONInstruction(t *testing.T) {
 	got := ensureJSONInstruction("Explain the word.")
 	require.Contains(t, strings.ToLower(got), "json")
 	require.Contains(t, got, "Explain the word.")
+}
+
+func TestLookupLLMRetriesWithoutUnsupportedTemperature(t *testing.T) {
+	var requests []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		requests = append(requests, body)
+		if _, ok := body["temperature"]; ok {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"Parameter 'temperature'=0.3 is not supported for kimi-k3 model."}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"phonetic\":\"/x/\",\"definition\":\"d\",\"example\":\"e\",\"notes\":\"n\"}"}}]}`))
+	}))
+	defer srv.Close()
+
+	got, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "kimi-k3"}, "hello")
+	require.NoError(t, err)
+	require.Equal(t, "/x/", got.Phonetic)
+	require.Len(t, requests, 2)
+	require.Equal(t, 0.3, requests[0]["temperature"])
+	_, hasTemp := requests[1]["temperature"]
+	require.False(t, hasTemp)
+	require.Equal(t, "kimi-k3", requests[1]["model"])
+	require.Equal(t, float64(4096), requests[1]["max_tokens"])
+}
+
+func TestLookupLLMDoesNotRetryUnrelatedError(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":{"message":"invalid api key"}}`))
+	}))
+	defer srv.Close()
+
+	_, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "m"}, "hello")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "invalid api key")
+	require.Equal(t, 1, calls)
+}
+
+func TestLookupLLMDoesNotRetryUnsupportedModel(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":{"message":"The model kimi-k3 is not supported"}}`))
+	}))
+	defer srv.Close()
+
+	_, err := LookupLLM(context.Background(), LLMConfig{BaseURL: srv.URL, APIKey: "test-key", Model: "kimi-k3"}, "hello")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "The model kimi-k3 is not supported")
+	require.Equal(t, 1, calls)
+}
+
+func TestResolvePrompt(t *testing.T) {
+	require.Equal(t, DefaultPrompt, resolvePrompt(""))
+	require.Equal(t, DefaultPrompt, resolvePrompt("   "))
+	require.Equal(t, DefaultPrompt, resolvePrompt(legacyDefaultPrompts[0]))
+	require.Equal(t, DefaultPrompt, resolvePrompt(legacyDefaultPrompts[1]))
+	require.Equal(t, DefaultPrompt, resolvePrompt(legacyDefaultPrompts[2]))
+	require.Contains(t, DefaultPrompt, "【变形】")
+	custom := "Write a short English gloss only."
+	require.Equal(t, custom, resolvePrompt(custom))
+}
+
+func TestUnsupportedRequestParams(t *testing.T) {
+	payload := map[string]any{"model": "kimi-k3", "temperature": 0.3, "max_tokens": 4096, "messages": []string{}}
+	require.Equal(t, []string{"temperature"}, unsupportedRequestParams("Parameter 'temperature'=0.3 is not supported for kimi-k3 model.", "", payload))
+	require.Equal(t, []string{"temperature"}, unsupportedRequestParams("Unsupported value: 'temperature' does not support 0.3 with this model.", "temperature", payload))
+	require.Nil(t, unsupportedRequestParams("The model kimi-k3 is not supported", "", payload))
+	require.Nil(t, unsupportedRequestParams("invalid api key", "", payload))
 }

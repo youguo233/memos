@@ -447,10 +447,10 @@ const Vocab = () => {
       setForm((prev) => ({
         ...prev,
         term,
-        phonetic: prev.phonetic || result.phonetic,
-        definition: prev.definition || result.definition,
-        example: prev.example || result.example,
-        notes: prev.notes || result.notes,
+        phonetic: result.phonetic.trim() !== "" ? result.phonetic : (prev.phonetic ?? ""),
+        definition: result.definition.trim() !== "" ? result.definition : (prev.definition ?? ""),
+        example: result.example.trim() !== "" ? result.example : (prev.example ?? ""),
+        notes: result.notes.trim() !== "" ? result.notes : (prev.notes ?? ""),
       }));
       toast.add({ title: result.source === "llm" ? t("vocab.lookupLLMSource") : t("vocab.lookupDictionarySource"), type: "success" });
     } catch (error) {
