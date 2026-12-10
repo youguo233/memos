@@ -2,6 +2,7 @@
 package alipay
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/rand"
@@ -103,27 +104,61 @@ func (p *IdentityProvider) Scope() string {
 	return defaultScope
 }
 
+// flexString accepts a JSON string or number. Alipay documents expires_in as a
+// string, but the gateway returns it as a number.
+type flexString string
+
+func (s *flexString) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+		*s = ""
+		return nil
+	}
+	if data[0] == '"' {
+		var v string
+		if err := json.Unmarshal(data, &v); err != nil {
+			return err
+		}
+		*s = flexString(v)
+		return nil
+	}
+	switch data[0] {
+	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		if !json.Valid(data) {
+			return errors.Errorf("invalid number %s", data)
+		}
+		*s = flexString(data)
+		return nil
+	default:
+		return errors.Errorf("expected string or number, got %s", data)
+	}
+}
+
+func (s flexString) String() string {
+	return string(s)
+}
+
 type oauthTokenResponse struct {
-	AccessToken  string `json:"access_token"`
-	UserID       string `json:"user_id"`
-	OpenID       string `json:"open_id"`
-	ExpiresIn    string `json:"expires_in"`
-	RefreshToken string `json:"refresh_token"`
-	Code         string `json:"code"`
-	Msg          string `json:"msg"`
-	SubCode      string `json:"sub_code"`
-	SubMsg       string `json:"sub_msg"`
+	AccessToken  flexString `json:"access_token"`
+	UserID       flexString `json:"user_id"`
+	OpenID       flexString `json:"open_id"`
+	ExpiresIn    flexString `json:"expires_in"`
+	RefreshToken flexString `json:"refresh_token"`
+	Code         flexString `json:"code"`
+	Msg          flexString `json:"msg"`
+	SubCode      flexString `json:"sub_code"`
+	SubMsg       flexString `json:"sub_msg"`
 }
 
 type userInfoResponse struct {
-	UserID   string `json:"user_id"`
-	OpenID   string `json:"open_id"`
-	NickName string `json:"nick_name"`
-	Avatar   string `json:"avatar"`
-	Code     string `json:"code"`
-	Msg      string `json:"msg"`
-	SubCode  string `json:"sub_code"`
-	SubMsg   string `json:"sub_msg"`
+	UserID   flexString `json:"user_id"`
+	OpenID   flexString `json:"open_id"`
+	NickName flexString `json:"nick_name"`
+	Avatar   flexString `json:"avatar"`
+	Code     flexString `json:"code"`
+	Msg      flexString `json:"msg"`
+	SubCode  flexString `json:"sub_code"`
+	SubMsg   flexString `json:"sub_msg"`
 }
 
 // ExchangeAndUserInfo exchanges auth_code for a token and loads the user profile.
@@ -135,7 +170,7 @@ func (p *IdentityProvider) ExchangeAndUserInfo(ctx context.Context, authCode str
 	if err != nil {
 		return nil, err
 	}
-	identifier := firstNonEmpty(token.UserID, token.OpenID)
+	identifier := firstNonEmpty(token.UserID.String(), token.OpenID.String())
 	if identifier == "" {
 		return nil, errors.New("alipay token response missing user_id and open_id")
 	}
@@ -148,21 +183,21 @@ func (p *IdentityProvider) ExchangeAndUserInfo(ctx context.Context, authCode str
 		return userInfo, nil
 	}
 
-	profile, err := p.fetchUserInfo(ctx, token.AccessToken)
+	profile, err := p.fetchUserInfo(ctx, token.AccessToken.String())
 	if err != nil {
 		// Token already identified the user; profile enrichment is best-effort
 		// when auth_user was not granted or the share API fails.
 		return userInfo, nil
 	}
-	if profileID := firstNonEmpty(profile.UserID, profile.OpenID); profileID != "" {
+	if profileID := firstNonEmpty(profile.UserID.String(), profile.OpenID.String()); profileID != "" {
 		userInfo.Identifier = profileID
 	}
-	if nick := strings.TrimSpace(profile.NickName); nick != "" {
+	if nick := strings.TrimSpace(profile.NickName.String()); nick != "" {
 		userInfo.DisplayName = nick
 	} else if userInfo.DisplayName == "" {
 		userInfo.DisplayName = userInfo.Identifier
 	}
-	userInfo.AvatarURL = strings.TrimSpace(profile.Avatar)
+	userInfo.AvatarURL = strings.TrimSpace(profile.Avatar.String())
 	return userInfo, nil
 }
 
@@ -178,10 +213,10 @@ func (p *IdentityProvider) exchangeToken(ctx context.Context, authCode string) (
 	if err := json.Unmarshal(body, &response); err != nil {
 		return nil, errors.Wrap(err, "failed to unmarshal alipay oauth token response")
 	}
-	if err := checkAlipayBizError(response.Code, response.Msg, response.SubCode, response.SubMsg); err != nil {
+	if err := checkAlipayBizError(response.Code.String(), response.Msg.String(), response.SubCode.String(), response.SubMsg.String()); err != nil {
 		return nil, err
 	}
-	if response.AccessToken == "" && firstNonEmpty(response.UserID, response.OpenID) == "" {
+	if response.AccessToken == "" && firstNonEmpty(response.UserID.String(), response.OpenID.String()) == "" {
 		return nil, errors.New("alipay oauth token response missing access_token and user id")
 	}
 	return &response, nil
@@ -198,7 +233,7 @@ func (p *IdentityProvider) fetchUserInfo(ctx context.Context, accessToken string
 	if err := json.Unmarshal(body, &response); err != nil {
 		return nil, errors.Wrap(err, "failed to unmarshal alipay user info response")
 	}
-	if err := checkAlipayBizError(response.Code, response.Msg, response.SubCode, response.SubMsg); err != nil {
+	if err := checkAlipayBizError(response.Code.String(), response.Msg.String(), response.SubCode.String(), response.SubMsg.String()); err != nil {
 		return nil, err
 	}
 	return &response, nil

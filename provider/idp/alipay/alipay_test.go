@@ -78,8 +78,8 @@ func TestExtractResponseContentAndParse(t *testing.T) {
 	require.Equal(t, "abc+sign/value==", signature)
 	var parsed oauthTokenResponse
 	require.NoError(t, json.Unmarshal([]byte(content), &parsed))
-	require.Equal(t, "tok", parsed.AccessToken)
-	require.Equal(t, "2088", parsed.UserID)
+	require.Equal(t, "tok", parsed.AccessToken.String())
+	require.Equal(t, "2088", parsed.UserID.String())
 }
 
 func TestAuthURLUsesAppID(t *testing.T) {
@@ -180,4 +180,25 @@ func TestPreferOpenIDWhenUserIDMissing(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "only-open", userInfo.Identifier)
 	require.Equal(t, "OpenUser", userInfo.DisplayName)
+}
+
+func TestFlexStringAcceptsNumberAndString(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{`{"expires_in":3600,"access_token":"tok","user_id":"2088"}`, "3600"},
+		{`{"expires_in":"3600","access_token":"tok","user_id":"2088"}`, "3600"},
+		{`{"expires_in":null}`, ""},
+		{`{}`, ""},
+	}
+	for _, tc := range cases {
+		var parsed oauthTokenResponse
+		require.NoError(t, json.Unmarshal([]byte(tc.raw), &parsed), tc.raw)
+		require.Equal(t, tc.want, parsed.ExpiresIn.String(), tc.raw)
+	}
+
+	var numericCode oauthTokenResponse
+	require.NoError(t, json.Unmarshal([]byte(`{"code":10000,"expires_in":3600}`), &numericCode))
+	require.Equal(t, "10000", numericCode.Code.String())
 }
