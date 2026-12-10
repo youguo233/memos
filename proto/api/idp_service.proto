@@ -86,6 +86,8 @@ message IdentityProvider {
     TYPE_UNSPECIFIED = 0;
     // OAuth2 identity provider.
     OAUTH2 = 1;
+    // Alipay website login identity provider.
+    ALIPAY = 2;
   }
 }
 
@@ -125,7 +127,7 @@ message UpdateIdentityProviderRequest {
   IdentityProvider identity_provider = 1 [(google.api.field_behavior) = REQUIRED];
 
   // Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
-  // An empty OAuth2 client secret in config keeps the stored secret.
+  // An empty OAuth2 client secret or Alipay private key in config keeps the stored secret.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -145,6 +147,8 @@ message IdentityProviderConfig {
   oneof config {
     // The configuration of an OAuth2 identity provider.
     OAuth2Config oauth2_config = 1;
+    // The configuration of an Alipay website login identity provider.
+    AlipayConfig alipay_config = 2;
   }
 }
 
@@ -186,4 +190,21 @@ message FieldMapping {
 
   // The claim used as the avatar URL.
   string avatar_url = 4;
+}
+
+
+// AlipayConfig is the configuration of an Alipay website login identity provider.
+message AlipayConfig {
+  // The Alipay application APPID.
+  string app_id = 1;
+
+  // The application private key used to sign gateway requests with RSA2.
+  // Write-only: it is never returned in responses. An empty value on update keeps the stored key.
+  string private_key = 2;
+
+  // Optional. The Alipay platform public key used to verify gateway response signatures.
+  string alipay_public_key = 3;
+
+  // The authorization scope. Defaults to auth_user when empty.
+  string scope = 4;
 }

@@ -4,7 +4,7 @@ import { IdentityProvider, IdentityProvider_Type } from "@/types/proto/api/idp_s
 import { getSafeRedirectPath } from "@/utils/auth-redirect";
 import { storeOAuthState } from "@/utils/oauth";
 
-export function getSSOConfig(identityProvider: IdentityProvider) {
+export function getOAuth2SSOConfig(identityProvider: IdentityProvider) {
   if (identityProvider.type !== IdentityProvider_Type.OAUTH2 || identityProvider.config?.config.case !== "oauth2Config") {
     return undefined;
   }
@@ -12,9 +12,41 @@ export function getSSOConfig(identityProvider: IdentityProvider) {
   return config.authUrl && config.clientId ? config : undefined;
 }
 
-/** Prepares the same OAuth state and PKCE parameters for automatic and manual sign-in. */
-export async function prepareSSOSignIn(identityProvider: IdentityProvider, redirectTarget?: string): Promise<string> {
-  const config = getSSOConfig(identityProvider);
+export function getAlipaySSOConfig(identityProvider: IdentityProvider) {
+  if (identityProvider.type !== IdentityProvider_Type.ALIPAY || identityProvider.config?.config.case !== "alipayConfig") {
+    return undefined;
+  }
+  const config = identityProvider.config.config.value;
+  return config.appId ? config : undefined;
+}
+
+/** True when the provider can start a browser sign-in or link flow. */
+export function canStartSSO(identityProvider: IdentityProvider): boolean {
+  return Boolean(getOAuth2SSOConfig(identityProvider) || getAlipaySSOConfig(identityProvider));
+}
+
+/** Returns OAuth2 config when present. Prefer canStartSSO for Alipay-aware checks. */
+export function getSSOConfig(identityProvider: IdentityProvider) {
+  return getOAuth2SSOConfig(identityProvider);
+}
+
+async function buildAuthorizeURL(
+  identityProvider: IdentityProvider,
+  state: string,
+  codeChallenge: string | undefined,
+  redirectUri: string,
+): Promise<string> {
+  const alipayConfig = getAlipaySSOConfig(identityProvider);
+  if (alipayConfig) {
+    const authUrl = new URL("https://openauth.alipay.com/oauth2/publicAppAuthorize.htm");
+    authUrl.searchParams.set("app_id", alipayConfig.appId);
+    authUrl.searchParams.set("scope", alipayConfig.scope?.trim() || "auth_user");
+    authUrl.searchParams.set("redirect_uri", redirectUri);
+    authUrl.searchParams.set("state", state);
+    return authUrl.toString();
+  }
+
+  const config = getOAuth2SSOConfig(identityProvider);
   if (!config) {
     throw new Error("Identity provider configuration is invalid.");
   }
@@ -22,9 +54,8 @@ export async function prepareSSOSignIn(identityProvider: IdentityProvider, redir
   if (authUrl.protocol !== "https:" && authUrl.protocol !== "http:") {
     throw new Error("Identity provider configuration is invalid.");
   }
-  const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "signin", getSafeRedirectPath(redirectTarget));
   authUrl.searchParams.set("client_id", config.clientId);
-  authUrl.searchParams.set("redirect_uri", absolutifyLink(ROUTES.AUTH_CALLBACK));
+  authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("state", state);
   authUrl.searchParams.set("response_type", "code");
   authUrl.searchParams.set("scope", config.scopes.join(" "));
@@ -33,6 +64,25 @@ export async function prepareSSOSignIn(identityProvider: IdentityProvider, redir
     authUrl.searchParams.set("code_challenge_method", "S256");
   }
   return authUrl.toString();
+}
+
+/** Prepares OAuth/Alipay state and returns the provider authorize URL. */
+export async function prepareSSOSignIn(identityProvider: IdentityProvider, redirectTarget?: string): Promise<string> {
+  if (!canStartSSO(identityProvider)) {
+    throw new Error("Identity provider configuration is invalid.");
+  }
+  const redirectUri = absolutifyLink(ROUTES.AUTH_CALLBACK);
+  const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "signin", getSafeRedirectPath(redirectTarget));
+  return buildAuthorizeURL(identityProvider, state, codeChallenge, redirectUri);
+}
+
+export async function prepareSSOLink(identityProvider: IdentityProvider, linkingUserName: string, returnUrl?: string): Promise<string> {
+  if (!canStartSSO(identityProvider)) {
+    throw new Error("Identity provider configuration is invalid.");
+  }
+  const redirectUri = absolutifyLink(ROUTES.AUTH_CALLBACK);
+  const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "link", returnUrl, linkingUserName);
+  return buildAuthorizeURL(identityProvider, state, codeChallenge, redirectUri);
 }
 
 export async function signInWithSSO(identityProvider: IdentityProvider, redirectTarget?: string): Promise<void> {

@@ -30,6 +30,7 @@ const (
 // read back to compare at all.
 var sensitiveFields = []protoreflect.FullName{
 	"memos.api.OAuth2Config.client_secret",
+	"memos.api.AlipayConfig.private_key",
 	"memos.api.InstanceSetting.StorageSetting.S3Config.access_key_secret",
 	"memos.api.InstanceSetting.Storage.S3Config.access_key_secret",
 	"memos.api.InstanceSetting.NotificationSetting.EmailSetting.smtp_password",

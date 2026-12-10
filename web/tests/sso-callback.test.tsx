@@ -64,6 +64,24 @@ describe("SSO callback recovery", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Provider unavailable");
   });
 
+  it("accepts Alipay auth_code in place of OAuth code", async () => {
+    const { state } = await storeOAuthState("identity-providers/alipay", "signin", "/memos/home");
+    mocks.signIn.mockResolvedValueOnce({});
+    renderCallback(`auth_code=alipay-code&state=${state}`);
+    await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalledWith("/memos/home"));
+    expect(mocks.signIn).toHaveBeenCalledWith({
+      credentials: {
+        case: "ssoCredentials",
+        value: {
+          identityProvider: "identity-providers/alipay",
+          code: "alipay-code",
+          redirectUri: `${window.location.origin}/auth/callback`,
+          codeVerifier: expect.any(String),
+        },
+      },
+    });
+  });
+
   it("completes a successful callback once and returns to the requested destination", async () => {
     const { state } = await storeOAuthState("identityProviders/company", "signin", "/memos/example");
     mocks.signIn.mockResolvedValueOnce({});

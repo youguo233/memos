@@ -7,6 +7,8 @@ import { absolutifyLink } from "@/lib/browser";
 import { handleError } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
 import {
+  AlipayConfig,
+  AlipayConfigSchema,
   FieldMapping,
   FieldMappingSchema,
   IdentityProvider,
@@ -95,6 +97,23 @@ const templateList: IdentityProvider[] = [
   }),
   create(IdentityProviderSchema, {
     name: "",
+    title: "支付宝",
+    type: IdentityProvider_Type.ALIPAY,
+    identifierFilter: "",
+    config: create(IdentityProviderConfigSchema, {
+      config: {
+        case: "alipayConfig",
+        value: create(AlipayConfigSchema, {
+          appId: "",
+          privateKey: "",
+          alipayPublicKey: "",
+          scope: "auth_user",
+        }),
+      },
+    }),
+  }),
+  create(IdentityProviderSchema, {
+    name: "",
     title: "Custom",
     type: IdentityProvider_Type.OAUTH2,
     identifierFilter: "",
@@ -161,6 +180,15 @@ function createEmptyBasicInfo(): BasicInfoState {
   };
 }
 
+function createEmptyAlipayConfig(): AlipayConfig {
+  return create(AlipayConfigSchema, {
+    appId: "",
+    privateKey: "",
+    alipayPublicKey: "",
+    scope: "auth_user",
+  });
+}
+
 function sanitizeIdentifier(value: string): string {
   return value
     .toLowerCase()
@@ -182,16 +210,21 @@ function buildDialogStateFromTemplate(templateName: string) {
     template.type === IdentityProvider_Type.OAUTH2 && template.config?.config.case === "oauth2Config"
       ? create(OAuth2ConfigSchema, template.config.config.value)
       : createEmptyOAuth2Config();
+  const alipayConfig =
+    template.type === IdentityProvider_Type.ALIPAY && template.config?.config.case === "alipayConfig"
+      ? create(AlipayConfigSchema, template.config.config.value)
+      : createEmptyAlipayConfig();
 
   return {
     basicInfo: {
-      title: template.title,
-      identifier: sanitizeIdentifier(template.title),
+      title: template.title === "支付宝" ? "支付宝" : template.title,
+      identifier: sanitizeIdentifier(template.title === "支付宝" ? "alipay" : template.title),
       identifierFilter: template.identifierFilter,
     },
     type: template.type,
     oauth2Config,
     oauth2Scopes: oauth2Config.scopes.join(" "),
+    alipayConfig,
   };
 }
 
@@ -200,6 +233,10 @@ function buildDialogStateFromProvider(identityProvider: IdentityProvider) {
     identityProvider.type === IdentityProvider_Type.OAUTH2 && identityProvider.config?.config.case === "oauth2Config"
       ? create(OAuth2ConfigSchema, identityProvider.config.config.value)
       : createEmptyOAuth2Config();
+  const alipayConfig =
+    identityProvider.type === IdentityProvider_Type.ALIPAY && identityProvider.config?.config.case === "alipayConfig"
+      ? create(AlipayConfigSchema, identityProvider.config.config.value)
+      : createEmptyAlipayConfig();
 
   return {
     basicInfo: {
@@ -210,6 +247,7 @@ function buildDialogStateFromProvider(identityProvider: IdentityProvider) {
     type: identityProvider.type,
     oauth2Config,
     oauth2Scopes: oauth2Config.scopes.join(" "),
+    alipayConfig,
   };
 }
 
@@ -252,7 +290,7 @@ function FormField({
 
 const identityProviderTypeOptions = [...new Set(templateList.map((template) => template.type))].map((kind) => ({
   value: String(kind),
-  label: IdentityProvider_Type[kind] || String(kind),
+  label: kind === IdentityProvider_Type.ALIPAY ? "Alipay" : IdentityProvider_Type[kind] || String(kind),
 }));
 const templateOptions = templateList.map((template) => ({ value: template.title, label: template.title }));
 
@@ -262,6 +300,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
   const [type, setType] = useState<IdentityProvider_Type>(IdentityProvider_Type.OAUTH2);
   const [oauth2Config, setOAuth2Config] = useState<OAuth2Config>(createEmptyOAuth2Config);
   const [oauth2Scopes, setOAuth2Scopes] = useState<string>("");
+  const [alipayConfig, setAlipayConfig] = useState<AlipayConfig>(createEmptyAlipayConfig);
   const [selectedTemplate, setSelectedTemplate] = useState<string>(DEFAULT_TEMPLATE);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isCreating = identityProvider === undefined;
@@ -274,6 +313,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
       setType(IdentityProvider_Type.OAUTH2);
       setOAuth2Config(createEmptyOAuth2Config());
       setOAuth2Scopes("");
+      setAlipayConfig(createEmptyAlipayConfig());
       setIsSubmitting(false);
       return;
     }
@@ -283,6 +323,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
     setType(nextState.type);
     setOAuth2Config(nextState.oauth2Config);
     setOAuth2Scopes(nextState.oauth2Scopes);
+    setAlipayConfig(nextState.alipayConfig);
   }, [open, isCreating, identityProvider, selectedTemplate]);
 
   const handleDialogClose = (nextOpen: boolean) => {
@@ -321,6 +362,14 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
         return false;
       }
     }
+    if (type === IdentityProvider_Type.ALIPAY) {
+      if (alipayConfig.appId.trim() === "") {
+        return false;
+      }
+      if (isCreating && alipayConfig.privateKey.trim() === "") {
+        return false;
+      }
+    }
 
     return !isSubmitting;
   };
@@ -328,6 +377,26 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
   const handleConfirmBtnClick = async () => {
     setIsSubmitting(true);
     const normalizedScopes = normalizeScopes(oauth2Scopes);
+    const config =
+      type === IdentityProvider_Type.ALIPAY
+        ? create(IdentityProviderConfigSchema, {
+            config: {
+              case: "alipayConfig",
+              value: {
+                ...alipayConfig,
+                scope: alipayConfig.scope.trim() || "auth_user",
+              },
+            },
+          })
+        : create(IdentityProviderConfigSchema, {
+            config: {
+              case: "oauth2Config",
+              value: {
+                ...oauth2Config,
+                scopes: normalizedScopes,
+              },
+            },
+          });
 
     try {
       if (isCreating) {
@@ -337,15 +406,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
             title: basicInfo.title.trim(),
             identifierFilter: basicInfo.identifierFilter.trim(),
             type,
-            config: create(IdentityProviderConfigSchema, {
-              config: {
-                case: "oauth2Config",
-                value: {
-                  ...oauth2Config,
-                  scopes: normalizedScopes,
-                },
-              },
-            }),
+            config,
           }),
         });
         toast.add({ title: t("setting.sso.sso-created", { name: basicInfo.title }), type: "success" });
@@ -356,15 +417,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
             title: basicInfo.title.trim(),
             identifierFilter: basicInfo.identifierFilter.trim(),
             type,
-            config: create(IdentityProviderConfigSchema, {
-              config: {
-                case: "oauth2Config",
-                value: {
-                  ...oauth2Config,
-                  scopes: normalizedScopes,
-                },
-              },
-            }),
+            config,
           }),
           updateMask: create(FieldMaskSchema, { paths: ["title", "identifier_filter", "config"] }),
         });
@@ -399,6 +452,26 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
     });
   };
 
+  const setPartialAlipayConfig = (state: Partial<AlipayConfig>) => {
+    setAlipayConfig((current) => ({
+      ...current,
+      ...state,
+    }));
+  };
+
+  const handleTypeChange = (value: string | null) => {
+    if (value === null) {
+      return;
+    }
+    const nextType = Number(value) as IdentityProvider_Type;
+    setType(nextType);
+    if (nextType === IdentityProvider_Type.ALIPAY) {
+      setSelectedTemplate("支付宝");
+    } else if (selectedTemplate === "支付宝") {
+      setSelectedTemplate(DEFAULT_TEMPLATE);
+    }
+  };
+
   return (
     <Dialog.Root open={open} onOpenChange={handleDialogClose}>
       <Dialog.Popup closeLabel={t("common.close")} style={{ "--mu-dialog-width": "42rem" } as React.CSSProperties}>
@@ -412,11 +485,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
             {isCreating ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField label={t("common.type")} required>
-                  <Select.Root
-                    value={String(type)}
-                    items={identityProviderTypeOptions}
-                    onValueChange={(value) => setType(Number(value) as IdentityProvider_Type)}
-                  >
+                  <Select.Root value={String(type)} items={identityProviderTypeOptions} onValueChange={handleTypeChange}>
                     <Select.Trigger>
                       <Select.Value />
                     </Select.Trigger>
@@ -605,6 +674,60 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
                 </div>
               </FormSection>
             </>
+          ) : null}
+
+          {type === IdentityProvider_Type.ALIPAY ? (
+            <FormSection title={t("setting.sso.alipay-configuration")} description={t("setting.sso.alipay-configuration-description")}>
+              <div className="rounded-mu-md border border-mu-line bg-mu-canvas px-3 py-3">
+                <p className="mu-label-sm uppercase tracking-wide text-mu-ink-muted">{t("setting.sso.redirect-url")}</p>
+                <p className="mt-2 break-all font-mono mu-caption text-mu-ink">{absolutifyLink("/auth/callback")}</p>
+                <p className="mt-2 mu-caption text-mu-ink-muted">{t("setting.sso.alipay-redirect-url-description")}</p>
+              </div>
+
+              <FormField label={t("setting.sso.alipay-app-id")} required>
+                <Input
+                  placeholder={t("setting.sso.alipay-app-id-placeholder")}
+                  value={alipayConfig.appId}
+                  onChange={(e) => setPartialAlipayConfig({ appId: e.target.value })}
+                />
+              </FormField>
+
+              <FormField
+                label={t("setting.sso.alipay-private-key")}
+                required={isCreating}
+                description={
+                  isCreating ? t("setting.sso.alipay-private-key-description") : t("setting.sso.alipay-private-key-optional-description")
+                }
+              >
+                <textarea
+                  className="min-h-28 w-full rounded-mu-md border border-mu-line bg-mu-surface px-3 py-2 font-mono mu-caption text-mu-ink outline-none focus-visible:ring-2 focus-visible:ring-mu-accent"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={t("setting.sso.alipay-private-key-placeholder")}
+                  value={alipayConfig.privateKey}
+                  onChange={(e) => setPartialAlipayConfig({ privateKey: e.target.value })}
+                />
+              </FormField>
+
+              <FormField label={t("setting.sso.alipay-public-key")} description={t("setting.sso.alipay-public-key-description")}>
+                <textarea
+                  className="min-h-24 w-full rounded-mu-md border border-mu-line bg-mu-surface px-3 py-2 font-mono mu-caption text-mu-ink outline-none focus-visible:ring-2 focus-visible:ring-mu-accent"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={t("setting.sso.alipay-public-key-placeholder")}
+                  value={alipayConfig.alipayPublicKey}
+                  onChange={(e) => setPartialAlipayConfig({ alipayPublicKey: e.target.value })}
+                />
+              </FormField>
+
+              <FormField label={t("setting.sso.scopes")} description={t("setting.sso.alipay-scope-description")}>
+                <Input
+                  placeholder="auth_user"
+                  value={alipayConfig.scope}
+                  onChange={(e) => setPartialAlipayConfig({ scope: e.target.value })}
+                />
+              </FormField>
+            </FormSection>
           ) : null}
         </div>
 

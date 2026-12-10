@@ -31,6 +31,8 @@ const (
 	IdentityProvider_TYPE_UNSPECIFIED IdentityProvider_Type = 0
 	// OAuth2 identity provider.
 	IdentityProvider_OAUTH2 IdentityProvider_Type = 1
+	// Alipay website login identity provider.
+	IdentityProvider_ALIPAY IdentityProvider_Type = 2
 )
 
 // Enum value maps for IdentityProvider_Type.
@@ -38,10 +40,12 @@ var (
 	IdentityProvider_Type_name = map[int32]string{
 		0: "TYPE_UNSPECIFIED",
 		1: "OAUTH2",
+		2: "ALIPAY",
 	}
 	IdentityProvider_Type_value = map[string]int32{
 		"TYPE_UNSPECIFIED": 0,
 		"OAUTH2":           1,
+		"ALIPAY":           2,
 	}
 )
 
@@ -348,7 +352,7 @@ type UpdateIdentityProviderRequest struct {
 	// Required. The identity provider to update. Its name identifies the provider.
 	IdentityProvider *IdentityProvider `protobuf:"bytes,1,opt,name=identity_provider,json=identityProvider,proto3" json:"identity_provider,omitempty"`
 	// Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
-	// An empty OAuth2 client secret in config keeps the stored secret.
+	// An empty OAuth2 client secret or Alipay private key in config keeps the stored secret.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -453,6 +457,7 @@ type IdentityProviderConfig struct {
 	// Types that are valid to be assigned to Config:
 	//
 	//	*IdentityProviderConfig_Oauth2Config
+	//	*IdentityProviderConfig_AlipayConfig
 	Config        isIdentityProviderConfig_Config `protobuf_oneof:"config"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -504,6 +509,15 @@ func (x *IdentityProviderConfig) GetOauth2Config() *OAuth2Config {
 	return nil
 }
 
+func (x *IdentityProviderConfig) GetAlipayConfig() *AlipayConfig {
+	if x != nil {
+		if x, ok := x.Config.(*IdentityProviderConfig_AlipayConfig); ok {
+			return x.AlipayConfig
+		}
+	}
+	return nil
+}
+
 type isIdentityProviderConfig_Config interface {
 	isIdentityProviderConfig_Config()
 }
@@ -513,7 +527,14 @@ type IdentityProviderConfig_Oauth2Config struct {
 	Oauth2Config *OAuth2Config `protobuf:"bytes,1,opt,name=oauth2_config,json=oauth2Config,proto3,oneof"`
 }
 
+type IdentityProviderConfig_AlipayConfig struct {
+	// The configuration of an Alipay website login identity provider.
+	AlipayConfig *AlipayConfig `protobuf:"bytes,2,opt,name=alipay_config,json=alipayConfig,proto3,oneof"`
+}
+
 func (*IdentityProviderConfig_Oauth2Config) isIdentityProviderConfig_Config() {}
+
+func (*IdentityProviderConfig_AlipayConfig) isIdentityProviderConfig_Config() {}
 
 // OAuth2Config is the configuration of an OAuth2 identity provider.
 type OAuth2Config struct {
@@ -689,21 +710,97 @@ func (x *FieldMapping) GetAvatarUrl() string {
 	return ""
 }
 
+// AlipayConfig is the configuration of an Alipay website login identity provider.
+type AlipayConfig struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Alipay application APPID.
+	AppId string `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// The application private key used to sign gateway requests with RSA2.
+	// Write-only: it is never returned in responses. An empty value on update keeps the stored key.
+	PrivateKey string `protobuf:"bytes,2,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
+	// Optional. The Alipay platform public key used to verify gateway response signatures.
+	AlipayPublicKey string `protobuf:"bytes,3,opt,name=alipay_public_key,json=alipayPublicKey,proto3" json:"alipay_public_key,omitempty"`
+	// The authorization scope. Defaults to auth_user when empty.
+	Scope         string `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AlipayConfig) Reset() {
+	*x = AlipayConfig{}
+	mi := &file_api_idp_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AlipayConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AlipayConfig) ProtoMessage() {}
+
+func (x *AlipayConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_api_idp_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AlipayConfig.ProtoReflect.Descriptor instead.
+func (*AlipayConfig) Descriptor() ([]byte, []int) {
+	return file_api_idp_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *AlipayConfig) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *AlipayConfig) GetPrivateKey() string {
+	if x != nil {
+		return x.PrivateKey
+	}
+	return ""
+}
+
+func (x *AlipayConfig) GetAlipayPublicKey() string {
+	if x != nil {
+		return x.AlipayPublicKey
+	}
+	return ""
+}
+
+func (x *AlipayConfig) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
 var File_api_idp_service_proto protoreflect.FileDescriptor
 
 const file_api_idp_service_proto_rawDesc = "" +
 	"\n" +
-	"\x15api/idp_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\xfd\x02\n" +
+	"\x15api/idp_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\x89\x03\n" +
 	"\x10IdentityProvider\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x129\n" +
 	"\x04type\x18\x02 \x01(\x0e2 .memos.api.IdentityProvider.TypeB\x03\xe0A\x02R\x04type\x12\x19\n" +
 	"\x05title\x18\x03 \x01(\tB\x03\xe0A\x02R\x05title\x120\n" +
 	"\x11identifier_filter\x18\x04 \x01(\tB\x03\xe0A\x01R\x10identifierFilter\x12>\n" +
-	"\x06config\x18\x05 \x01(\v2!.memos.api.IdentityProviderConfigB\x03\xe0A\x02R\x06config\"(\n" +
+	"\x06config\x18\x05 \x01(\v2!.memos.api.IdentityProviderConfigB\x03\xe0A\x02R\x06config\"4\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
-	"\x06OAUTH2\x10\x01:^\xeaA[\n" +
+	"\x06OAUTH2\x10\x01\x12\n" +
+	"\n" +
+	"\x06ALIPAY\x10\x02:^\xeaA[\n" +
 	"\x1amemos.api/IdentityProvider\x12\x18identity-providers/{idp}*\x11identityProviders2\x10identityProvider\"\x1e\n" +
 	"\x1cListIdentityProvidersRequest\"k\n" +
 	"\x1dListIdentityProvidersResponse\x12J\n" +
@@ -720,9 +817,10 @@ const file_api_idp_service_proto_rawDesc = "" +
 	"updateMask\"W\n" +
 	"\x1dDeleteIdentityProviderRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe0A\x02\xfaA\x1c\n" +
-	"\x1amemos.api/IdentityProviderR\x04name\"b\n" +
+	"\x1amemos.api/IdentityProviderR\x04name\"\xa2\x01\n" +
 	"\x16IdentityProviderConfig\x12>\n" +
-	"\roauth2_config\x18\x01 \x01(\v2\x17.memos.api.OAuth2ConfigH\x00R\foauth2ConfigB\b\n" +
+	"\roauth2_config\x18\x01 \x01(\v2\x17.memos.api.OAuth2ConfigH\x00R\foauth2Config\x12>\n" +
+	"\ralipay_config\x18\x02 \x01(\v2\x17.memos.api.AlipayConfigH\x00R\falipayConfigB\b\n" +
 	"\x06config\"\x82\x02\n" +
 	"\fOAuth2Config\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12#\n" +
@@ -739,7 +837,13 @@ const file_api_idp_service_proto_rawDesc = "" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
-	"avatar_url\x18\x04 \x01(\tR\tavatarUrl2\xbd\x06\n" +
+	"avatar_url\x18\x04 \x01(\tR\tavatarUrl\"\x88\x01\n" +
+	"\fAlipayConfig\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1f\n" +
+	"\vprivate_key\x18\x02 \x01(\tR\n" +
+	"privateKey\x12*\n" +
+	"\x11alipay_public_key\x18\x03 \x01(\tR\x0falipayPublicKey\x12\x14\n" +
+	"\x05scope\x18\x04 \x01(\tR\x05scope2\xbd\x06\n" +
 	"\x17IdentityProviderService\x12\x8b\x01\n" +
 	"\x15ListIdentityProviders\x12'.memos.api.ListIdentityProvidersRequest\x1a(.memos.api.ListIdentityProvidersResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/api/identity-providers\x12\x8a\x01\n" +
 	"\x13GetIdentityProvider\x12%.memos.api.GetIdentityProviderRequest\x1a\x1b.memos.api.IdentityProvider\"/\xdaA\x04name\x82\xd3\xe4\x93\x02\"\x12 /api/{name=identity-providers/*}\x12\xa7\x01\n" +
@@ -762,7 +866,7 @@ func file_api_idp_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_idp_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_idp_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_api_idp_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_api_idp_service_proto_goTypes = []any{
 	(IdentityProvider_Type)(0),            // 0: memos.api.IdentityProvider.Type
 	(*IdentityProvider)(nil),              // 1: memos.api.IdentityProvider
@@ -775,8 +879,9 @@ var file_api_idp_service_proto_goTypes = []any{
 	(*IdentityProviderConfig)(nil),        // 8: memos.api.IdentityProviderConfig
 	(*OAuth2Config)(nil),                  // 9: memos.api.OAuth2Config
 	(*FieldMapping)(nil),                  // 10: memos.api.FieldMapping
-	(*fieldmaskpb.FieldMask)(nil),         // 11: google.protobuf.FieldMask
-	(*emptypb.Empty)(nil),                 // 12: google.protobuf.Empty
+	(*AlipayConfig)(nil),                  // 11: memos.api.AlipayConfig
+	(*fieldmaskpb.FieldMask)(nil),         // 12: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),                 // 13: google.protobuf.Empty
 }
 var file_api_idp_service_proto_depIdxs = []int32{
 	0,  // 0: memos.api.IdentityProvider.type:type_name -> memos.api.IdentityProvider.Type
@@ -784,24 +889,25 @@ var file_api_idp_service_proto_depIdxs = []int32{
 	1,  // 2: memos.api.ListIdentityProvidersResponse.identity_providers:type_name -> memos.api.IdentityProvider
 	1,  // 3: memos.api.CreateIdentityProviderRequest.identity_provider:type_name -> memos.api.IdentityProvider
 	1,  // 4: memos.api.UpdateIdentityProviderRequest.identity_provider:type_name -> memos.api.IdentityProvider
-	11, // 5: memos.api.UpdateIdentityProviderRequest.update_mask:type_name -> google.protobuf.FieldMask
+	12, // 5: memos.api.UpdateIdentityProviderRequest.update_mask:type_name -> google.protobuf.FieldMask
 	9,  // 6: memos.api.IdentityProviderConfig.oauth2_config:type_name -> memos.api.OAuth2Config
-	10, // 7: memos.api.OAuth2Config.field_mapping:type_name -> memos.api.FieldMapping
-	2,  // 8: memos.api.IdentityProviderService.ListIdentityProviders:input_type -> memos.api.ListIdentityProvidersRequest
-	4,  // 9: memos.api.IdentityProviderService.GetIdentityProvider:input_type -> memos.api.GetIdentityProviderRequest
-	5,  // 10: memos.api.IdentityProviderService.CreateIdentityProvider:input_type -> memos.api.CreateIdentityProviderRequest
-	6,  // 11: memos.api.IdentityProviderService.UpdateIdentityProvider:input_type -> memos.api.UpdateIdentityProviderRequest
-	7,  // 12: memos.api.IdentityProviderService.DeleteIdentityProvider:input_type -> memos.api.DeleteIdentityProviderRequest
-	3,  // 13: memos.api.IdentityProviderService.ListIdentityProviders:output_type -> memos.api.ListIdentityProvidersResponse
-	1,  // 14: memos.api.IdentityProviderService.GetIdentityProvider:output_type -> memos.api.IdentityProvider
-	1,  // 15: memos.api.IdentityProviderService.CreateIdentityProvider:output_type -> memos.api.IdentityProvider
-	1,  // 16: memos.api.IdentityProviderService.UpdateIdentityProvider:output_type -> memos.api.IdentityProvider
-	12, // 17: memos.api.IdentityProviderService.DeleteIdentityProvider:output_type -> google.protobuf.Empty
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	11, // 7: memos.api.IdentityProviderConfig.alipay_config:type_name -> memos.api.AlipayConfig
+	10, // 8: memos.api.OAuth2Config.field_mapping:type_name -> memos.api.FieldMapping
+	2,  // 9: memos.api.IdentityProviderService.ListIdentityProviders:input_type -> memos.api.ListIdentityProvidersRequest
+	4,  // 10: memos.api.IdentityProviderService.GetIdentityProvider:input_type -> memos.api.GetIdentityProviderRequest
+	5,  // 11: memos.api.IdentityProviderService.CreateIdentityProvider:input_type -> memos.api.CreateIdentityProviderRequest
+	6,  // 12: memos.api.IdentityProviderService.UpdateIdentityProvider:input_type -> memos.api.UpdateIdentityProviderRequest
+	7,  // 13: memos.api.IdentityProviderService.DeleteIdentityProvider:input_type -> memos.api.DeleteIdentityProviderRequest
+	3,  // 14: memos.api.IdentityProviderService.ListIdentityProviders:output_type -> memos.api.ListIdentityProvidersResponse
+	1,  // 15: memos.api.IdentityProviderService.GetIdentityProvider:output_type -> memos.api.IdentityProvider
+	1,  // 16: memos.api.IdentityProviderService.CreateIdentityProvider:output_type -> memos.api.IdentityProvider
+	1,  // 17: memos.api.IdentityProviderService.UpdateIdentityProvider:output_type -> memos.api.IdentityProvider
+	13, // 18: memos.api.IdentityProviderService.DeleteIdentityProvider:output_type -> google.protobuf.Empty
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_api_idp_service_proto_init() }
@@ -811,6 +917,7 @@ func file_api_idp_service_proto_init() {
 	}
 	file_api_idp_service_proto_msgTypes[7].OneofWrappers = []any{
 		(*IdentityProviderConfig_Oauth2Config)(nil),
+		(*IdentityProviderConfig_AlipayConfig)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -818,7 +925,7 @@ func file_api_idp_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_idp_service_proto_rawDesc), len(file_api_idp_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

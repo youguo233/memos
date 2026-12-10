@@ -163,22 +163,36 @@ func convertIdentityProviderToRaw(identityProvider *storepb.IdentityProvider) (*
 
 func convertIdentityProviderConfigFromRaw(identityProviderType storepb.IdentityProvider_Type, raw string) (*storepb.IdentityProviderConfig, error) {
 	config := &storepb.IdentityProviderConfig{}
-	if identityProviderType == storepb.IdentityProvider_OAUTH2 {
+	switch identityProviderType {
+	case storepb.IdentityProvider_OAUTH2:
 		oauth2Config := &storepb.OAuth2Config{}
 		if err := protojsonUnmarshaler.Unmarshal([]byte(raw), oauth2Config); err != nil {
 			return nil, errors.Wrap(err, "Failed to unmarshal OAuth2Config")
 		}
 		config.Config = &storepb.IdentityProviderConfig_Oauth2Config{Oauth2Config: oauth2Config}
+	case storepb.IdentityProvider_ALIPAY:
+		alipayConfig := &storepb.AlipayConfig{}
+		if err := protojsonUnmarshaler.Unmarshal([]byte(raw), alipayConfig); err != nil {
+			return nil, errors.Wrap(err, "Failed to unmarshal AlipayConfig")
+		}
+		config.Config = &storepb.IdentityProviderConfig_AlipayConfig{AlipayConfig: alipayConfig}
 	}
 	return config, nil
 }
 
 func convertIdentityProviderConfigToRaw(identityProviderType storepb.IdentityProvider_Type, config *storepb.IdentityProviderConfig) (string, error) {
 	raw := ""
-	if identityProviderType == storepb.IdentityProvider_OAUTH2 {
+	switch identityProviderType {
+	case storepb.IdentityProvider_OAUTH2:
 		bytes, err := protojson.Marshal(config.GetOauth2Config())
 		if err != nil {
 			return "", errors.Wrap(err, "Failed to marshal OAuth2Config")
+		}
+		raw = string(bytes)
+	case storepb.IdentityProvider_ALIPAY:
+		bytes, err := protojson.Marshal(config.GetAlipayConfig())
+		if err != nil {
+			return "", errors.Wrap(err, "Failed to marshal AlipayConfig")
 		}
 		raw = string(bytes)
 	}

@@ -484,7 +484,7 @@ paths:
                   in: query
                   description: |-
                     Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
-                     An empty OAuth2 client secret in config keeps the stored secret.
+                     An empty OAuth2 client secret or Alipay private key in config keeps the stored secret.
                   schema:
                     type: string
                     format: field-mask
@@ -3209,6 +3209,24 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.AcceptSpaceInvitation.
+        AlipayConfig:
+            type: object
+            properties:
+                appId:
+                    type: string
+                    description: The Alipay application APPID.
+                privateKey:
+                    type: string
+                    description: |-
+                        The application private key used to sign gateway requests with RSA2.
+                         Write-only: it is never returned in responses. An empty value on update keeps the stored key.
+                alipayPublicKey:
+                    type: string
+                    description: Optional. The Alipay platform public key used to verify gateway response signatures.
+                scope:
+                    type: string
+                    description: The authorization scope. Defaults to auth_user when empty.
+            description: AlipayConfig is the configuration of an Alipay website login identity provider.
         Attachment:
             required:
                 - filename
@@ -3687,6 +3705,7 @@ components:
                     enum:
                         - TYPE_UNSPECIFIED
                         - OAUTH2
+                        - ALIPAY
                     type: string
                     description: Required. The type of the identity provider.
                     format: enum
@@ -3708,6 +3727,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/OAuth2Config'
                     description: The configuration of an OAuth2 identity provider.
+                alipayConfig:
+                    allOf:
+                        - $ref: '#/components/schemas/AlipayConfig'
+                    description: The configuration of an Alipay website login identity provider.
             description: IdentityProviderConfig is the type-specific configuration of an identity provider.
         ImportMemosIssue:
             type: object

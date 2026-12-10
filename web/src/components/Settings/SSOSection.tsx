@@ -5,7 +5,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import InfoChip from "@/components/Settings/InfoChip";
 import {
   getIdentityProviderTypeLabel,
-  getOAuth2SummaryItems,
+  getProviderSummaryItems,
   getSSOProviderUid,
   type SummaryItem,
 } from "@/components/Settings/sso-display";
@@ -61,7 +61,7 @@ const SSOSection = () => {
         providerUid: getSSOProviderUid(provider.name),
         title: provider.title,
         typeLabel: getIdentityProviderTypeLabel(provider.type),
-        summaryItems: getOAuth2SummaryItems(provider, t),
+        summaryItems: getProviderSummaryItems(provider, t),
         provider,
       })),
     [identityProviderList, t],

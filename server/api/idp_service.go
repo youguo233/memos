@@ -132,11 +132,16 @@ func (s *APIService) UpdateIdentityProvider(ctx context.Context, request *apipb.
 		}
 	}
 
-	// Preserve write-only credential when the caller sends an empty value.
+	// Preserve write-only credentials when the caller sends an empty value.
 	if update.Config != nil {
 		if oauth2Config := update.Config.GetOauth2Config(); oauth2Config != nil && oauth2Config.ClientSecret == "" {
 			if existingOAuth := existing.Config.GetOauth2Config(); existingOAuth != nil {
 				oauth2Config.ClientSecret = existingOAuth.ClientSecret
+			}
+		}
+		if alipayConfig := update.Config.GetAlipayConfig(); alipayConfig != nil && alipayConfig.PrivateKey == "" {
+			if existingAlipay := existing.Config.GetAlipayConfig(); existingAlipay != nil {
+				alipayConfig.PrivateKey = existingAlipay.PrivateKey
 			}
 		}
 	}
@@ -210,6 +215,9 @@ func convertIdentityProviderFromStore(provider *storepb.IdentityProvider) *apipb
 	result := identityprovider.FromStore(provider)
 	if oauth2Config := result.GetConfig().GetOauth2Config(); oauth2Config != nil {
 		oauth2Config.ClientSecret = ""
+	}
+	if alipayConfig := result.GetConfig().GetAlipayConfig(); alipayConfig != nil {
+		alipayConfig.PrivateKey = ""
 	}
 	return result
 }

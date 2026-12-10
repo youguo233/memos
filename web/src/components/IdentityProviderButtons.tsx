@@ -6,7 +6,7 @@ import { showErrorToast } from "@/lib/toast";
 import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import { AUTH_AUTO_SIGN_IN_PARAM } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
-import { getSSOConfig, signInWithSSO } from "@/utils/sso";
+import { canStartSSO, signInWithSSO } from "@/utils/sso";
 
 interface Props {
   identityProviderList: IdentityProvider[];
@@ -55,7 +55,7 @@ const IdentityProviderButtons = ({ identityProviderList, redirectTarget, autoSig
       !autoSignIn ||
       identityProviderList.length !== 1 ||
       !provider ||
-      !getSSOConfig(provider) ||
+      !canStartSSO(provider) ||
       searchParams.get(AUTH_AUTO_SIGN_IN_PARAM) === "false" ||
       automaticAttemptedRef.current
     ) {

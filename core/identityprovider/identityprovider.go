@@ -34,8 +34,10 @@ func Validate(provider *storepb.IdentityProvider) error {
 	switch provider.Type {
 	case storepb.IdentityProvider_OAUTH2:
 		return validateOAuth2Config(provider.GetConfig().GetOauth2Config())
+	case storepb.IdentityProvider_ALIPAY:
+		return validateAlipayConfig(provider.GetConfig().GetAlipayConfig())
 	default:
-		return errors.New("type must be OAUTH2")
+		return errors.New("type must be OAUTH2 or ALIPAY")
 	}
 }
 
@@ -65,6 +67,19 @@ func validateOAuth2Config(config *storepb.OAuth2Config) error {
 	}
 	if strings.TrimSpace(config.GetFieldMapping().GetIdentifier()) == "" {
 		return errors.New("config.oauth2_config.field_mapping.identifier is required")
+	}
+	return nil
+}
+
+func validateAlipayConfig(config *storepb.AlipayConfig) error {
+	if config == nil {
+		return errors.New("config.alipay_config is required")
+	}
+	if strings.TrimSpace(config.AppId) == "" {
+		return errors.New("config.alipay_config.app_id is required")
+	}
+	if strings.TrimSpace(config.PrivateKey) == "" {
+		return errors.New("config.alipay_config.private_key is required")
 	}
 	return nil
 }

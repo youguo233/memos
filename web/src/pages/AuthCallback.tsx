@@ -62,7 +62,8 @@ const AuthCallback = () => {
       return;
     }
 
-    const code = searchParams.get("code");
+    // OAuth2 returns `code`; Alipay website login returns `auth_code`.
+    const code = searchParams.get("code") || searchParams.get("auth_code");
     const state = searchParams.get("state");
 
     if (!code || !state) {

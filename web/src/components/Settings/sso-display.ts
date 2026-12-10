@@ -1,5 +1,11 @@
 import { extractIdentityProviderUidFromName } from "@/lib/resource-names";
-import { type FieldMapping, type IdentityProvider, IdentityProvider_Type, type OAuth2Config } from "@/types/proto/api/idp_service_pb";
+import {
+  type AlipayConfig,
+  type FieldMapping,
+  type IdentityProvider,
+  IdentityProvider_Type,
+  type OAuth2Config,
+} from "@/types/proto/api/idp_service_pb";
 import type { Translations } from "@/utils/i18n";
 
 type Translate = (key: Translations, params?: Record<string, unknown>) => string;
@@ -20,6 +26,8 @@ export function getIdentityProviderTypeLabel(type: IdentityProvider_Type): strin
   switch (type) {
     case IdentityProvider_Type.OAUTH2:
       return "OAuth2";
+    case IdentityProvider_Type.ALIPAY:
+      return "Alipay";
     default:
       return "Unknown";
   }
@@ -64,6 +72,17 @@ export function getIdentifierFilterSummary(filter: string, t: Translate): string
   return truncateMiddle(filter, SUMMARY_TEXT_MAX);
 }
 
+export function getProviderSummaryItems(provider: IdentityProvider, t: Translate): SummaryItem[] {
+  if (provider.type === IdentityProvider_Type.ALIPAY) {
+    const alipayConfig = provider.config?.config.case === "alipayConfig" ? provider.config.config.value : undefined;
+    if (!alipayConfig) {
+      return [];
+    }
+    return buildAlipaySummaryItems(alipayConfig, provider.identifierFilter, t);
+  }
+  return getOAuth2SummaryItems(provider, t);
+}
+
 export function getOAuth2SummaryItems(provider: IdentityProvider, t: Translate): SummaryItem[] {
   const oauth2Config = provider.config?.config.case === "oauth2Config" ? provider.config.config.value : undefined;
   if (!oauth2Config) {
@@ -98,6 +117,32 @@ export function buildOAuth2SummaryItems(oauth2Config: OAuth2Config, identifierFi
           ? t("setting.sso.scope-count_one", { count: oauth2Config.scopes.length })
           : t("setting.sso.scope-count_other", { count: oauth2Config.scopes.length }),
       tooltip: oauth2Config.scopes.length > 0 ? oauth2Config.scopes.join("\n") : undefined,
+    },
+    ...(identifierFilter
+      ? [
+          {
+            key: "filter",
+            label: t("setting.sso.identifier-filter"),
+            value: getIdentifierFilterSummary(identifierFilter, t),
+            tooltip: identifierFilter,
+          },
+        ]
+      : []),
+  ].filter((item) => item.value);
+}
+
+export function buildAlipaySummaryItems(alipayConfig: AlipayConfig, identifierFilter: string, t: Translate): SummaryItem[] {
+  return [
+    {
+      key: "app-id",
+      label: t("setting.sso.alipay-app-id"),
+      value: alipayConfig.appId,
+      tooltip: alipayConfig.appId,
+    },
+    {
+      key: "scope",
+      label: t("setting.sso.scopes"),
+      value: alipayConfig.scope?.trim() || "auth_user",
     },
     ...(identifierFilter
       ? [

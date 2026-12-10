@@ -12,6 +12,7 @@ import (
 	coreuser "github.com/usememos/memos/core/user"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/provider/idp"
+	"github.com/usememos/memos/provider/idp/alipay"
 	"github.com/usememos/memos/provider/idp/oauth2"
 	"github.com/usememos/memos/store"
 )
@@ -201,7 +202,8 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 	}
 
 	var userInfo *idp.IdentityProviderUserInfo
-	if identityProvider.Type == storepb.IdentityProvider_OAUTH2 {
+	switch identityProvider.Type {
+	case storepb.IdentityProvider_OAUTH2:
 		oauth2IdentityProvider, err := oauth2.NewIdentityProvider(identityProvider.Config.GetOauth2Config())
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to create oauth2 identity provider, error: %v", err)
@@ -215,6 +217,17 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to get user info, error: %v", err)
 		}
+	case storepb.IdentityProvider_ALIPAY:
+		alipayIdentityProvider, err := alipay.NewIdentityProvider(identityProvider.Config.GetAlipayConfig())
+		if err != nil {
+			return nil, nil, status.Errorf(codes.Internal, "failed to create alipay identity provider, error: %v", err)
+		}
+		userInfo, err = alipayIdentityProvider.ExchangeAndUserInfo(ctx, code)
+		if err != nil {
+			return nil, nil, status.Errorf(codes.Internal, "failed to exchange alipay identity, error: %v", err)
+		}
+	default:
+		return nil, nil, status.Errorf(codes.InvalidArgument, "unsupported identity provider type: %s", identityProvider.Type.String())
 	}
 
 	identifierFilter := identityProvider.IdentifierFilter

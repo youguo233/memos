@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/idp_service.proto.
  */
 export const file_api_idp_service: GenFile = /*@__PURE__*/
-  fileDesc("ChVhcGkvaWRwX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSLQAgoQSWRlbnRpdHlQcm92aWRlchIRCgRuYW1lGAEgASgJQgPgQQgSMwoEdHlwZRgCIAEoDjIgLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyLlR5cGVCA+BBAhISCgV0aXRsZRgDIAEoCUID4EECEh4KEWlkZW50aWZpZXJfZmlsdGVyGAQgASgJQgPgQQESNgoGY29uZmlnGAUgASgLMiEubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXJDb25maWdCA+BBAiIoCgRUeXBlEhQKEFRZUEVfVU5TUEVDSUZJRUQQABIKCgZPQVVUSDIQATpe6kFbChptZW1vcy5hcGkvSWRlbnRpdHlQcm92aWRlchIYaWRlbnRpdHktcHJvdmlkZXJzL3tpZHB9KhFpZGVudGl0eVByb3ZpZGVyczIQaWRlbnRpdHlQcm92aWRlciIeChxMaXN0SWRlbnRpdHlQcm92aWRlcnNSZXF1ZXN0IlgKHUxpc3RJZGVudGl0eVByb3ZpZGVyc1Jlc3BvbnNlEjcKEmlkZW50aXR5X3Byb3ZpZGVycxgBIAMoCzIbLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyIk4KGkdldElkZW50aXR5UHJvdmlkZXJSZXF1ZXN0EjAKBG5hbWUYASABKAlCIuBBAvpBHAoabWVtb3MuYXBpL0lkZW50aXR5UHJvdmlkZXIifwodQ3JlYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QSOwoRaWRlbnRpdHlfcHJvdmlkZXIYASABKAsyGy5tZW1vcy5hcGkuSWRlbnRpdHlQcm92aWRlckID4EECEiEKFGlkZW50aXR5X3Byb3ZpZGVyX2lkGAIgASgJQgPgQQEikgEKHVVwZGF0ZUlkZW50aXR5UHJvdmlkZXJSZXF1ZXN0EjsKEWlkZW50aXR5X3Byb3ZpZGVyGAEgASgLMhsubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXJCA+BBAhI0Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCA+BBAiJRCh1EZWxldGVJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBIwCgRuYW1lGAEgASgJQiLgQQL6QRwKGm1lbW9zLmFwaS9JZGVudGl0eVByb3ZpZGVyIlQKFklkZW50aXR5UHJvdmlkZXJDb25maWcSMAoNb2F1dGgyX2NvbmZpZxgBIAEoCzIXLm1lbW9zLmFwaS5PQXV0aDJDb25maWdIAEIICgZjb25maWcitAEKDE9BdXRoMkNvbmZpZxIRCgljbGllbnRfaWQYASABKAkSFQoNY2xpZW50X3NlY3JldBgCIAEoCRIQCghhdXRoX3VybBgDIAEoCRIRCgl0b2tlbl91cmwYBCABKAkSFQoNdXNlcl9pbmZvX3VybBgFIAEoCRIOCgZzY29wZXMYBiADKAkSLgoNZmllbGRfbWFwcGluZxgHIAEoCzIXLm1lbW9zLmFwaS5GaWVsZE1hcHBpbmciWwoMRmllbGRNYXBwaW5nEhIKCmlkZW50aWZpZXIYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEg0KBWVtYWlsGAMgASgJEhIKCmF2YXRhcl91cmwYBCABKAkyvQYKF0lkZW50aXR5UHJvdmlkZXJTZXJ2aWNlEosBChVMaXN0SWRlbnRpdHlQcm92aWRlcnMSJy5tZW1vcy5hcGkuTGlzdElkZW50aXR5UHJvdmlkZXJzUmVxdWVzdBooLm1lbW9zLmFwaS5MaXN0SWRlbnRpdHlQcm92aWRlcnNSZXNwb25zZSIfgtPkkwIZEhcvYXBpL2lkZW50aXR5LXByb3ZpZGVycxKKAQoTR2V0SWRlbnRpdHlQcm92aWRlchIlLm1lbW9zLmFwaS5HZXRJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBobLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyIi/aQQRuYW1lgtPkkwIiEiAvYXBpL3tuYW1lPWlkZW50aXR5LXByb3ZpZGVycy8qfRKnAQoWQ3JlYXRlSWRlbnRpdHlQcm92aWRlchIoLm1lbW9zLmFwaS5DcmVhdGVJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBobLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyIkbaQRFpZGVudGl0eV9wcm92aWRlcoLT5JMCLDoRaWRlbnRpdHlfcHJvdmlkZXIiFy9hcGkvaWRlbnRpdHktcHJvdmlkZXJzEs4BChZVcGRhdGVJZGVudGl0eVByb3ZpZGVyEigubWVtb3MuYXBpLlVwZGF0ZUlkZW50aXR5UHJvdmlkZXJSZXF1ZXN0GhsubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXIibdpBHWlkZW50aXR5X3Byb3ZpZGVyLHVwZGF0ZV9tYXNrgtPkkwJHOhFpZGVudGl0eV9wcm92aWRlcjIyL2FwaS97aWRlbnRpdHlfcHJvdmlkZXIubmFtZT1pZGVudGl0eS1wcm92aWRlcnMvKn0SiwEKFkRlbGV0ZUlkZW50aXR5UHJvdmlkZXISKC5tZW1vcy5hcGkuRGVsZXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiL9pBBG5hbWWC0+STAiIqIC9hcGkve25hbWU9aWRlbnRpdHktcHJvdmlkZXJzLyp9Qo4BCg1jb20ubWVtb3MuYXBpQg9JZHBTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask]);
+  fileDesc("ChVhcGkvaWRwX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSLcAgoQSWRlbnRpdHlQcm92aWRlchIRCgRuYW1lGAEgASgJQgPgQQgSMwoEdHlwZRgCIAEoDjIgLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyLlR5cGVCA+BBAhISCgV0aXRsZRgDIAEoCUID4EECEh4KEWlkZW50aWZpZXJfZmlsdGVyGAQgASgJQgPgQQESNgoGY29uZmlnGAUgASgLMiEubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXJDb25maWdCA+BBAiI0CgRUeXBlEhQKEFRZUEVfVU5TUEVDSUZJRUQQABIKCgZPQVVUSDIQARIKCgZBTElQQVkQAjpe6kFbChptZW1vcy5hcGkvSWRlbnRpdHlQcm92aWRlchIYaWRlbnRpdHktcHJvdmlkZXJzL3tpZHB9KhFpZGVudGl0eVByb3ZpZGVyczIQaWRlbnRpdHlQcm92aWRlciIeChxMaXN0SWRlbnRpdHlQcm92aWRlcnNSZXF1ZXN0IlgKHUxpc3RJZGVudGl0eVByb3ZpZGVyc1Jlc3BvbnNlEjcKEmlkZW50aXR5X3Byb3ZpZGVycxgBIAMoCzIbLm1lbW9zLmFwaS5JZGVudGl0eVByb3ZpZGVyIk4KGkdldElkZW50aXR5UHJvdmlkZXJSZXF1ZXN0EjAKBG5hbWUYASABKAlCIuBBAvpBHAoabWVtb3MuYXBpL0lkZW50aXR5UHJvdmlkZXIifwodQ3JlYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QSOwoRaWRlbnRpdHlfcHJvdmlkZXIYASABKAsyGy5tZW1vcy5hcGkuSWRlbnRpdHlQcm92aWRlckID4EECEiEKFGlkZW50aXR5X3Byb3ZpZGVyX2lkGAIgASgJQgPgQQEikgEKHVVwZGF0ZUlkZW50aXR5UHJvdmlkZXJSZXF1ZXN0EjsKEWlkZW50aXR5X3Byb3ZpZGVyGAEgASgLMhsubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXJCA+BBAhI0Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCA+BBAiJRCh1EZWxldGVJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBIwCgRuYW1lGAEgASgJQiLgQQL6QRwKGm1lbW9zLmFwaS9JZGVudGl0eVByb3ZpZGVyIoYBChZJZGVudGl0eVByb3ZpZGVyQ29uZmlnEjAKDW9hdXRoMl9jb25maWcYASABKAsyFy5tZW1vcy5hcGkuT0F1dGgyQ29uZmlnSAASMAoNYWxpcGF5X2NvbmZpZxgCIAEoCzIXLm1lbW9zLmFwaS5BbGlwYXlDb25maWdIAEIICgZjb25maWcitAEKDE9BdXRoMkNvbmZpZxIRCgljbGllbnRfaWQYASABKAkSFQoNY2xpZW50X3NlY3JldBgCIAEoCRIQCghhdXRoX3VybBgDIAEoCRIRCgl0b2tlbl91cmwYBCABKAkSFQoNdXNlcl9pbmZvX3VybBgFIAEoCRIOCgZzY29wZXMYBiADKAkSLgoNZmllbGRfbWFwcGluZxgHIAEoCzIXLm1lbW9zLmFwaS5GaWVsZE1hcHBpbmciWwoMRmllbGRNYXBwaW5nEhIKCmlkZW50aWZpZXIYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEg0KBWVtYWlsGAMgASgJEhIKCmF2YXRhcl91cmwYBCABKAkiXQoMQWxpcGF5Q29uZmlnEg4KBmFwcF9pZBgBIAEoCRITCgtwcml2YXRlX2tleRgCIAEoCRIZChFhbGlwYXlfcHVibGljX2tleRgDIAEoCRINCgVzY29wZRgEIAEoCTK9BgoXSWRlbnRpdHlQcm92aWRlclNlcnZpY2USiwEKFUxpc3RJZGVudGl0eVByb3ZpZGVycxInLm1lbW9zLmFwaS5MaXN0SWRlbnRpdHlQcm92aWRlcnNSZXF1ZXN0GigubWVtb3MuYXBpLkxpc3RJZGVudGl0eVByb3ZpZGVyc1Jlc3BvbnNlIh+C0+STAhkSFy9hcGkvaWRlbnRpdHktcHJvdmlkZXJzEooBChNHZXRJZGVudGl0eVByb3ZpZGVyEiUubWVtb3MuYXBpLkdldElkZW50aXR5UHJvdmlkZXJSZXF1ZXN0GhsubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXIiL9pBBG5hbWWC0+STAiISIC9hcGkve25hbWU9aWRlbnRpdHktcHJvdmlkZXJzLyp9EqcBChZDcmVhdGVJZGVudGl0eVByb3ZpZGVyEigubWVtb3MuYXBpLkNyZWF0ZUlkZW50aXR5UHJvdmlkZXJSZXF1ZXN0GhsubWVtb3MuYXBpLklkZW50aXR5UHJvdmlkZXIiRtpBEWlkZW50aXR5X3Byb3ZpZGVygtPkkwIsOhFpZGVudGl0eV9wcm92aWRlciIXL2FwaS9pZGVudGl0eS1wcm92aWRlcnMSzgEKFlVwZGF0ZUlkZW50aXR5UHJvdmlkZXISKC5tZW1vcy5hcGkuVXBkYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QaGy5tZW1vcy5hcGkuSWRlbnRpdHlQcm92aWRlciJt2kEdaWRlbnRpdHlfcHJvdmlkZXIsdXBkYXRlX21hc2uC0+STAkc6EWlkZW50aXR5X3Byb3ZpZGVyMjIvYXBpL3tpZGVudGl0eV9wcm92aWRlci5uYW1lPWlkZW50aXR5LXByb3ZpZGVycy8qfRKLAQoWRGVsZXRlSWRlbnRpdHlQcm92aWRlchIoLm1lbW9zLmFwaS5EZWxldGVJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIv2kEEbmFtZYLT5JMCIiogL2FwaS97bmFtZT1pZGVudGl0eS1wcm92aWRlcnMvKn1CjgEKDWNvbS5tZW1vcy5hcGlCD0lkcFNlcnZpY2VQcm90b1ABWidnaXRodWIuY29tL3VzZW1lbW9zL21lbW9zL3Byb3RvL2dlbi9hcGmiAgNNQViqAglNZW1vcy5BcGnKAglNZW1vc1xBcGniAhVNZW1vc1xBcGlcR1BCTWV0YWRhdGHqAgpNZW1vczo6QXBpYgZwcm90bzM", [file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask]);
 
 /**
  * IdentityProvider is an external identity provider users can sign in with.
@@ -85,6 +85,13 @@ export enum IdentityProvider_Type {
    * @generated from enum value: OAUTH2 = 1;
    */
   OAUTH2 = 1,
+
+  /**
+   * Alipay website login identity provider.
+   *
+   * @generated from enum value: ALIPAY = 2;
+   */
+  ALIPAY = 2,
 }
 
 /**
@@ -196,7 +203,7 @@ export type UpdateIdentityProviderRequest = Message<"memos.api.UpdateIdentityPro
 
   /**
    * Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
-   * An empty OAuth2 client secret in config keeps the stored secret.
+   * An empty OAuth2 client secret or Alipay private key in config keeps the stored secret.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */
@@ -251,6 +258,14 @@ export type IdentityProviderConfig = Message<"memos.api.IdentityProviderConfig">
      */
     value: OAuth2Config;
     case: "oauth2Config";
+  } | {
+    /**
+     * The configuration of an Alipay website login identity provider.
+     *
+     * @generated from field: memos.api.AlipayConfig alipay_config = 2;
+     */
+    value: AlipayConfig;
+    case: "alipayConfig";
   } | { case: undefined; value?: undefined };
 };
 
@@ -366,6 +381,49 @@ export type FieldMapping = Message<"memos.api.FieldMapping"> & {
  */
 export const FieldMappingSchema: GenMessage<FieldMapping> = /*@__PURE__*/
   messageDesc(file_api_idp_service, 9);
+
+/**
+ * AlipayConfig is the configuration of an Alipay website login identity provider.
+ *
+ * @generated from message memos.api.AlipayConfig
+ */
+export type AlipayConfig = Message<"memos.api.AlipayConfig"> & {
+  /**
+   * The Alipay application APPID.
+   *
+   * @generated from field: string app_id = 1;
+   */
+  appId: string;
+
+  /**
+   * The application private key used to sign gateway requests with RSA2.
+   * Write-only: it is never returned in responses. An empty value on update keeps the stored key.
+   *
+   * @generated from field: string private_key = 2;
+   */
+  privateKey: string;
+
+  /**
+   * Optional. The Alipay platform public key used to verify gateway response signatures.
+   *
+   * @generated from field: string alipay_public_key = 3;
+   */
+  alipayPublicKey: string;
+
+  /**
+   * The authorization scope. Defaults to auth_user when empty.
+   *
+   * @generated from field: string scope = 4;
+   */
+  scope: string;
+};
+
+/**
+ * Describes the message memos.api.AlipayConfig.
+ * Use `create(AlipayConfigSchema)` to create a new message.
+ */
+export const AlipayConfigSchema: GenMessage<AlipayConfig> = /*@__PURE__*/
+  messageDesc(file_api_idp_service, 10);
 
 /**
  * IdentityProviderService manages the external identity providers users can sign in with.

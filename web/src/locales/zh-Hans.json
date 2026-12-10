@@ -798,7 +798,20 @@
       "update-sso-description": "检查当前 provider 配置，只保存你需要变更的字段。",
       "user-endpoint": "用户端点（User Endpoint）",
       "invalid-config": "身份提供商配置无效。",
-      "provider-id-placeholder": "例如 github, okta-corp"
+      "provider-id-placeholder": "例如 github, okta-corp",
+      "alipay-app-id": "APPID",
+      "alipay-app-id-placeholder": "支付宝开放平台应用 APPID",
+      "alipay-configuration": "支付宝配置",
+      "alipay-configuration-description": "填写支付宝开放平台的 APPID 和应用私钥（RSA2）。这里不使用通用 OAuth2 的端点字段。",
+      "alipay-private-key": "应用私钥",
+      "alipay-private-key-description": "RSA2 应用私钥。支持 PEM，或没有头尾的 base64。",
+      "alipay-private-key-optional-description": "留空则保留现有的应用私钥，不会覆盖。",
+      "alipay-private-key-placeholder": "-----BEGIN PRIVATE KEY----- 或 base64",
+      "alipay-public-key": "支付宝公钥",
+      "alipay-public-key-description": "可选。用于校验支付宝网关响应签名。",
+      "alipay-public-key-placeholder": "支付宝平台公钥",
+      "alipay-redirect-url-description": "请把这个回调地址原样配置到支付宝开放平台应用的「授权回调地址」。",
+      "alipay-scope-description": "获取昵称和头像请用 auth_user；auth_base 只能拿到用户标识。"
     },
     "storage": {
       "accesskey": "访问密钥（Access key）",

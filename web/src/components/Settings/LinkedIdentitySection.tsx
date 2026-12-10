@@ -5,13 +5,12 @@ import { getIdentityProviderTypeLabel, getSSOProviderUid } from "@/components/Se
 import { identityProviderServiceClient, userServiceClient } from "@/connect";
 import { findManagedResource, useConfigurationStatus } from "@/hooks/useConfigurationQueries";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { absolutifyLink } from "@/lib/browser";
 import { handleError } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
-import { IdentityProvider, IdentityProvider_Type } from "@/types/proto/api/idp_service_pb";
+import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import { LinkedIdentity } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { storeOAuthState } from "@/utils/oauth";
+import { canStartSSO, prepareSSOLink } from "@/utils/sso";
 import ManagedByConfigurationChip from "./ManagedByConfigurationChip";
 import SettingGroup from "./SettingGroup";
 import SettingTable from "./SettingTable";
@@ -57,8 +56,8 @@ const LinkedIdentitySection = () => {
     });
   }, [currentUser?.name]);
 
-  const oauthIdentityProviders = useMemo(
-    () => identityProviderList.filter((identityProvider) => identityProvider.type === IdentityProvider_Type.OAUTH2),
+  const linkableIdentityProviders = useMemo(
+    () => identityProviderList.filter((identityProvider) => canStartSSO(identityProvider)),
     [identityProviderList],
   );
 
@@ -74,7 +73,7 @@ const LinkedIdentitySection = () => {
 
   const rows = useMemo<LinkedIdentityRow[]>(
     () =>
-      oauthIdentityProviders.map((identityProvider) => {
+      linkableIdentityProviders.map((identityProvider) => {
         const linkedIdentity = linkedIdentityByProviderName.get(identityProvider.name);
         return {
           name: identityProvider.name,
@@ -87,35 +86,21 @@ const LinkedIdentitySection = () => {
           identityProvider,
         };
       }),
-    [linkedIdentityByProviderName, oauthIdentityProviders],
+    [linkedIdentityByProviderName, linkableIdentityProviders],
   );
 
   const handleLinkIdentityProvider = async (identityProvider: IdentityProvider) => {
     if (!currentUser?.name) {
       return;
     }
-    const redirectUri = absolutifyLink("/auth/callback");
-    const oauth2Config = identityProvider.config?.config?.case === "oauth2Config" ? identityProvider.config.config.value : undefined;
-    if (!oauth2Config) {
+    if (!canStartSSO(identityProvider)) {
       showErrorToast(t("setting.sso.invalid-config"));
       return;
     }
 
     try {
       const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "link", returnUrl, currentUser.name);
-
-      let authUrl = `${oauth2Config.authUrl}?client_id=${
-        oauth2Config.clientId
-      }&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}&response_type=code&scope=${encodeURIComponent(
-        oauth2Config.scopes.join(" "),
-      )}`;
-
-      if (codeChallenge) {
-        authUrl += `&code_challenge=${codeChallenge}&code_challenge_method=S256`;
-      }
-
-      window.location.href = authUrl;
+      window.location.assign(await prepareSSOLink(identityProvider, currentUser.name, returnUrl));
     } catch (error) {
       handleError(error, showErrorToast, {
         context: "Failed to initiate OAuth flow",

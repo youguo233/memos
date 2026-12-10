@@ -11,6 +11,7 @@ message IdentityProvider {
   enum Type {
     TYPE_UNSPECIFIED = 0;
     OAUTH2 = 1;
+    ALIPAY = 2;
   }
   Type type = 3;
   string identifier_filter = 4;
@@ -21,6 +22,7 @@ message IdentityProvider {
 message IdentityProviderConfig {
   oneof config {
     OAuth2Config oauth2_config = 1;
+    AlipayConfig alipay_config = 2;
   }
 }
 
@@ -39,4 +41,15 @@ message OAuth2Config {
   string user_info_url = 5;
   repeated string scopes = 6;
   FieldMapping field_mapping = 7;
+}
+
+message AlipayConfig {
+  // Alipay application APPID.
+  string app_id = 1;
+  // Application private key used to sign gateway requests (RSA2).
+  string private_key = 2;
+  // Alipay platform public key used to verify gateway responses. Optional.
+  string alipay_public_key = 3;
+  // Authorization scope. Defaults to auth_user when empty.
+  string scope = 4;
 }

@@ -52,3 +52,33 @@ describe("SSO initiation", () => {
     expect(sessionStorage.getItem("oauth_state")).toBeNull();
   });
 });
+
+describe("Alipay SSO initiation", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it("builds Alipay authorize URL with app_id and without client_id or PKCE", async () => {
+    const alipay = create(IdentityProviderSchema, {
+      name: "identity-providers/alipay",
+      type: IdentityProvider_Type.ALIPAY,
+      config: {
+        config: {
+          case: "alipayConfig",
+          value: { appId: "2021000111111111", scope: "auth_user" },
+        },
+      },
+    });
+    const url = new URL(await prepareSSOSignIn(alipay, "/memos/home"));
+    expect(url.origin + url.pathname).toBe("https://openauth.alipay.com/oauth2/publicAppAuthorize.htm");
+    expect(url.searchParams.get("app_id")).toBe("2021000111111111");
+    expect(url.searchParams.get("client_id")).toBeNull();
+    expect(url.searchParams.get("scope")).toBe("auth_user");
+    expect(url.searchParams.get("redirect_uri")).toBe(`${window.location.origin}/auth/callback`);
+    expect(url.searchParams.get("code_challenge")).toBeNull();
+    const state = validateOAuthState(url.searchParams.get("state")!);
+    expect(state).toMatchObject({
+      identityProviderName: alipay.name,
+      flowMode: "signin",
+      returnUrl: "/memos/home",
+    });
+  });
+});

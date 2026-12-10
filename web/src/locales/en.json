@@ -1141,7 +1141,20 @@
       "update-sso-description": "Review the provider configuration, then save the fields that should change.",
       "user-endpoint": "User endpoint",
       "invalid-config": "Identity provider configuration is invalid.",
-      "provider-id-placeholder": "e.g. github, okta-corp"
+      "provider-id-placeholder": "e.g. github, okta-corp",
+      "alipay-app-id": "APPID",
+      "alipay-app-id-placeholder": "Alipay application APPID",
+      "alipay-configuration": "Alipay configuration",
+      "alipay-configuration-description": "Enter the APPID and RSA2 application private key from the Alipay Open Platform. Generic OAuth2 endpoints are not used.",
+      "alipay-private-key": "Application private key",
+      "alipay-private-key-description": "RSA2 application private key. PEM or base64 without headers are both accepted.",
+      "alipay-private-key-optional-description": "Leave blank to keep the existing application private key unchanged.",
+      "alipay-private-key-placeholder": "-----BEGIN PRIVATE KEY----- or base64",
+      "alipay-public-key": "Alipay public key",
+      "alipay-public-key-description": "Optional. Used to verify Alipay gateway response signatures.",
+      "alipay-public-key-placeholder": "Alipay platform public key",
+      "alipay-redirect-url-description": "Register this exact callback URL in the Alipay Open Platform application as the authorization callback address.",
+      "alipay-scope-description": "Use auth_user to obtain nickname and avatar. auth_base only returns the user id."
     },
     "storage": {
       "accesskey": "Access key",
