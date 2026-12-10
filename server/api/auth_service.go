@@ -80,18 +80,14 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
 		if user == nil {
 			return nil, status.Errorf(codes.InvalidArgument, unmatchedUsernameAndPasswordError)
 		}
-		// Compare the stored hashed password, with the hashed version of the password that was received.
-		if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(passwordCredentials.Password)); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, unmatchedUsernameAndPasswordError)
-		}
-		// The password matched: from here on the attempt is not a guess.
-		attempt.succeeded()
+		// Decide whether this account may use password sign-in before checking
+		// the password, so a disabled account is told that instead of a mismatch.
 		instanceGeneralSetting, err := s.Store.GetInstanceGeneralSetting(ctx)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "failed to get instance general setting, error: %v", err)
 		}
-		// Check if the password auth in is allowed.
 		if instanceGeneralSetting.DisallowPasswordAuth && user.Role == store.RoleUser {
+			attempt.succeeded()
 			return nil, status.Errorf(codes.PermissionDenied, "password signin is not allowed")
 		}
 		// The user's own setting applies to this account only, admins included.
@@ -100,8 +96,15 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
 			return nil, status.Errorf(codes.Internal, "failed to get user general setting, error: %v", err)
 		}
 		if personalDisallow {
+			attempt.succeeded()
 			return nil, newPersonalPasswordAuthDisabledError()
 		}
+		// Compare the stored hashed password, with the hashed version of the password that was received.
+		if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(passwordCredentials.Password)); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, unmatchedUsernameAndPasswordError)
+		}
+		// The password matched: from here on the attempt is not a guess.
+		attempt.succeeded()
 		existingUser = user
 	} else if ssoCredentials := request.GetSsoCredentials(); ssoCredentials != nil {
 		// Authentication Method 2: SSO (OAuth2) authentication

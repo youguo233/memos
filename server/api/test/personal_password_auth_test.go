@@ -131,10 +131,12 @@ func TestPersonalDisallowPasswordAuthBlocksOnlyThatAccount(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.True(t, hasErrorInfoReason(err, "PERSONAL_PASSWORD_AUTH_DISABLED"))
 
-	// Wrong password still gets the generic mismatch error.
+	// The account's password-login setting is checked before the password, so a
+	// wrong password still reports that password sign-in is disabled.
 	err = personalTestPasswordSignIn(ctx, ts, admin.Username, "wrong-password")
 	require.Error(t, err)
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.True(t, hasErrorInfoReason(err, "PERSONAL_PASSWORD_AUTH_DISABLED"))
 
 	// Another account is unaffected.
 	require.NoError(t, personalTestPasswordSignIn(ctx, ts, other.Username, "other-password"))
