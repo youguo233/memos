@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -145,7 +146,7 @@ func TestSectionOmitsSpaceAndTrailingTags(t *testing.T) {
 		UpdatedTs:  1730800200,
 		Payload:    &storepb.MemoPayload{Tags: []string{"调试日志"}},
 	}
-	sec := section(memo, time.UTC)
+	sec := section(memo, time.UTC, exportOptions{IncludeTime: true, IncludeVisibility: true})
 	if strings.Contains(sec.Subtitle, "SPACE") {
 		t.Fatalf("subtitle should omit SPACE: %q", sec.Subtitle)
 	}
@@ -160,7 +161,78 @@ func TestSectionOmitsSpaceAndTrailingTags(t *testing.T) {
 	}
 
 	private := &store.Memo{Visibility: store.Private, CreatedTs: 1, UpdatedTs: 1}
-	if sub := section(private, time.UTC).Subtitle; sub != "PRIVATE" {
+	if sub := section(private, time.UTC, exportOptions{IncludeTime: true, IncludeVisibility: true}).Subtitle; sub != "PRIVATE" {
 		t.Fatalf("PRIVATE should still appear, got %q", sub)
+	}
+}
+
+func TestSectionExportOptions(t *testing.T) {
+	all := exportOptions{IncludeTime: true, IncludeVisibility: true}
+	memo := &store.Memo{
+		Content:    "正文",
+		Visibility: store.Private,
+		CreatedTs:  1730800000,
+		UpdatedTs:  1730800200,
+		Payload:    &storepb.MemoPayload{Tags: []string{"work"}},
+	}
+	full := section(memo, time.UTC, all)
+	if full.Title == "" || !strings.Contains(full.Subtitle, "PRIVATE") || !strings.Contains(full.Subtitle, "updated ") || !strings.Contains(full.Subtitle, "#work") {
+		t.Fatalf("defaults should print everything: %+v", full)
+	}
+
+	noTime := section(memo, time.UTC, exportOptions{IncludeTime: false, IncludeVisibility: true})
+	if noTime.Title != "" {
+		t.Fatalf("time heading should be omitted: %q", noTime.Title)
+	}
+	if noTime.Subtitle != "#work · PRIVATE" {
+		t.Fatalf("subtitle should keep tags and visibility, drop updated: %q", noTime.Subtitle)
+	}
+
+	noVis := section(memo, time.UTC, exportOptions{IncludeTime: true, IncludeVisibility: false})
+	if strings.Contains(noVis.Subtitle, "PRIVATE") || !strings.Contains(noVis.Subtitle, "#work") || !strings.Contains(noVis.Subtitle, "updated ") {
+		t.Fatalf("visibility only should be dropped: %q", noVis.Subtitle)
+	}
+	if noVis.Title != full.Title {
+		t.Fatalf("time heading should stay: %q", noVis.Title)
+	}
+
+	none := section(memo, time.UTC, exportOptions{})
+	if none.Title != "" || none.Subtitle != "#work" {
+		t.Fatalf("only tags should remain: %+v", none)
+	}
+
+	bare := &store.Memo{Content: "x", Visibility: store.Private, CreatedTs: 1, UpdatedTs: 1}
+	if sec := section(bare, time.UTC, exportOptions{}); sec.Title != "" || sec.Subtitle != "" {
+		t.Fatalf("no meta at all expected: %+v", sec)
+	}
+
+	md := buildMarkdown([]entry{{Title: none.Title, Subtitle: none.Subtitle, Markdown: "# 标题\n\n正文"}, {Subtitle: "", Markdown: "第二条"}})
+	if strings.HasPrefix(md, "# ") || strings.Contains(md, metaMarker+"#work ·") {
+		t.Fatalf("no blank heading or meta expected:\n%s", md)
+	}
+	if !strings.Contains(md, "## 标题") {
+		t.Fatalf("body heading demotion should stay:\n%s", md)
+	}
+}
+
+func TestExportOptionsFromQuery(t *testing.T) {
+	cases := []struct {
+		query    string
+		wantTime bool
+		wantVis  bool
+	}{
+		{"", true, true},
+		{"includeTime=false", false, true},
+		{"includeVisibility=0", true, false},
+		{"includeTime=no&includeVisibility=false", false, false},
+		{"includeTime=true&includeVisibility=1", true, true},
+		{"includeTime=garbage", true, true},
+	}
+	for _, c := range cases {
+		q, _ := url.ParseQuery(c.query)
+		got := exportOptionsFromQuery(q)
+		if got.IncludeTime != c.wantTime || got.IncludeVisibility != c.wantVis {
+			t.Errorf("%q: got %+v", c.query, got)
+		}
 	}
 }

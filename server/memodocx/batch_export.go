@@ -28,6 +28,10 @@ type batchRequest struct {
 	Format string `json:"format"`
 	// Merge returns one combined file instead of a zip of one file per memo.
 	Merge bool `json:"merge"`
+	// IncludeTime / IncludeVisibility override the query parameters of the same
+	// name when present; both default to true.
+	IncludeTime       *bool `json:"includeTime"`
+	IncludeVisibility *bool `json:"includeVisibility"`
 }
 
 // serveBatch handles
@@ -104,12 +108,19 @@ func (s *Service) serveBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	loc := s.location(ctx, r)
+	opts := exportOptionsFromQuery(r.URL.Query())
+	if req.IncludeTime != nil {
+		opts.IncludeTime = *req.IncludeTime
+	}
+	if req.IncludeVisibility != nil {
+		opts.IncludeVisibility = *req.IncludeVisibility
+	}
 	stamp := time.Now().In(loc).Format("20060102-150405")
 	base := "memos-" + safeName(label) + "-" + stamp
 
 	if req.Merge {
 		if req.Format == "docx" {
-			data, err := s.renderDocx(ctx, "Memos · "+label, memos, loc)
+			data, err := s.renderDocx(ctx, "Memos · "+label, memos, loc, opts)
 			if err != nil {
 				return err
 			}
@@ -117,7 +128,7 @@ func (s *Service) serveBatch(w http.ResponseWriter, r *http.Request) error {
 		}
 		parts := make([]string, 0, len(memos))
 		for _, memo := range memos {
-			parts = append(parts, s.memoMarkdown(ctx, memo, loc))
+			parts = append(parts, s.memoMarkdown(ctx, memo, loc, opts))
 		}
 		return writeFile(w, []byte(strings.Join(parts, "\n---\n\n")), "text/markdown; charset=utf-8", base+".md")
 	}
@@ -128,11 +139,11 @@ func (s *Service) serveBatch(w http.ResponseWriter, r *http.Request) error {
 	for _, memo := range memos {
 		var data []byte
 		if req.Format == "docx" {
-			if data, err = s.renderDocx(ctx, "", []*store.Memo{memo}, loc); err != nil {
+			if data, err = s.renderDocx(ctx, "", []*store.Memo{memo}, loc, opts); err != nil {
 				return err
 			}
 		} else {
-			data = []byte(s.memoMarkdown(ctx, memo, loc))
+			data = []byte(s.memoMarkdown(ctx, memo, loc, opts))
 		}
 		name := uniqueName(used, "memo-"+time.Unix(memo.CreatedTs, 0).In(loc).Format("20060102-1504")+"-"+safeName(memo.UID), "."+req.Format)
 		f, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Unix(memo.UpdatedTs, 0)})

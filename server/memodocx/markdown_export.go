@@ -33,7 +33,7 @@ func (s *Service) serveMemoMarkdown(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	loc := s.location(ctx, r)
-	data := []byte(s.memoMarkdown(ctx, memo, loc))
+	data := []byte(s.memoMarkdown(ctx, memo, loc, exportOptionsFromQuery(r.URL.Query())))
 	filename := "memo-" + time.Unix(memo.CreatedTs, 0).In(loc).Format("20060102-1504") + "-" + uid + ".md"
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+asciiFilename(filename)+`"; filename*=UTF-8''`+url.PathEscape(filename))
@@ -45,15 +45,20 @@ func (s *Service) serveMemoMarkdown(w http.ResponseWriter, r *http.Request) erro
 	return err
 }
 
-func (s *Service) memoMarkdown(ctx context.Context, memo *store.Memo, loc *time.Location) string {
-	sec := section(memo, loc)
-	meta := sec.Title
-	if sec.Subtitle != "" {
-		meta += " · " + sec.Subtitle
+func (s *Service) memoMarkdown(ctx context.Context, memo *store.Memo, loc *time.Location, opts exportOptions) string {
+	sec := section(memo, loc, opts)
+	var metaParts []string
+	for _, part := range []string{sec.Title, sec.Subtitle} {
+		if part != "" {
+			metaParts = append(metaParts, part)
+		}
 	}
 	var b strings.Builder
 	// HTML comment keeps the header out of rendered output and the body raw.
-	b.WriteString("<!-- " + strings.ReplaceAll(meta, "--", "- -") + " -->\n\n")
+	// With time and visibility both off and no tags there is no meta at all.
+	if len(metaParts) > 0 {
+		b.WriteString("<!-- " + strings.ReplaceAll(strings.Join(metaParts, " · "), "--", "- -") + " -->\n\n")
+	}
 	b.WriteString(strings.TrimRight(memo.Content, "\n"))
 	b.WriteString("\n")
 	atts, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoID: &memo.ID})

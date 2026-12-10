@@ -1,9 +1,11 @@
 import { Button, Menu, Tooltip } from "@usememos/ui";
 import { CheckSquareIcon, DownloadIcon, FileArchiveIcon, FileDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import MemoExportOptionsDialog from "@/components/MemoExportOptionsDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { getErrorMessage } from "@/lib/error";
 import { type BatchExportFormat, exportMemosBatch } from "@/lib/memo-docx";
+import type { MemoExportOptions } from "@/lib/memo-export-options";
 import { memoSelection, useMemoSelection } from "@/lib/memo-selection";
 import { showErrorToast } from "@/lib/toast";
 import { useTranslate } from "@/utils/i18n";
@@ -20,23 +22,33 @@ function useChoices(): Choice[] {
   ];
 }
 
+type Pending = { target: { names: string[] } | { tag: string }; choice: Choice; onDone?: () => void };
+
 function useRunExport() {
   const t = useTranslate();
   const { userGeneralSetting } = useAuth();
   const [busy, setBusy] = useState(false);
-  const run = async (target: { names: string[] } | { tag: string }, choice: Choice) => {
+  // The export waiting in the options dialog (null = closed).
+  const [pending, setPending] = useState<Pending | null>(null);
+  const request = (target: Pending["target"], choice: Choice, onDone?: () => void) => setPending({ target, choice, onDone });
+  const run = async (content: MemoExportOptions) => {
+    if (!pending) return;
     setBusy(true);
     try {
-      await exportMemosBatch(target, choice.format, { merge: choice.merge, tz: userGeneralSetting?.timezone });
-      return true;
+      await exportMemosBatch(pending.target, pending.choice.format, {
+        merge: pending.choice.merge,
+        tz: userGeneralSetting?.timezone,
+        content,
+      });
+      pending.onDone?.();
     } catch (error) {
       showErrorToast(getErrorMessage(error, t("memo.batch-export.failed")));
-      return false;
     } finally {
       setBusy(false);
     }
   };
-  return { busy, run };
+  const dialog = <MemoExportOptionsDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)} onConfirm={run} />;
+  return { busy, request, dialog };
 }
 
 /**
@@ -46,35 +58,40 @@ function useRunExport() {
 export const MemoBatchExportButton = ({ tag }: { tag?: string }) => {
   const t = useTranslate();
   const choices = useChoices();
-  const { busy, run } = useRunExport();
+  const { busy, request, dialog } = useRunExport();
   const label = t("memo.batch-export.title");
   return (
-    <Menu.Root modal={false} size="sm">
-      <Tooltip.Root>
-        <Tooltip.Trigger
-          render={<Menu.Trigger render={<Button variant="ghost" size="sm" disabled={busy} aria-label={label} icon={<DownloadIcon />} />} />}
-        />
-        <Tooltip.Popup>{label}</Tooltip.Popup>
-      </Tooltip.Root>
-      <Menu.Popup align="end" className="w-60">
-        {tag && (
-          <>
-            <Menu.Group>
-              <Menu.GroupLabel>{t("memo.batch-export.tag-heading", { tag })}</Menu.GroupLabel>
-              {choices.map((choice) => (
-                <Menu.Item key={choice.format + String(choice.merge)} onClick={() => run({ tag }, choice)} icon={<choice.icon />}>
-                  {choice.label}
-                </Menu.Item>
-              ))}
-            </Menu.Group>
-            <Menu.Separator />
-          </>
-        )}
-        <Menu.Item onClick={() => memoSelection.start()} icon={<CheckSquareIcon />}>
-          {t("memo.batch-export.select")}
-        </Menu.Item>
-      </Menu.Popup>
-    </Menu.Root>
+    <>
+      <Menu.Root modal={false} size="sm">
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            render={
+              <Menu.Trigger render={<Button variant="ghost" size="sm" disabled={busy} aria-label={label} icon={<DownloadIcon />} />} />
+            }
+          />
+          <Tooltip.Popup>{label}</Tooltip.Popup>
+        </Tooltip.Root>
+        <Menu.Popup align="end" className="w-60">
+          {tag && (
+            <>
+              <Menu.Group>
+                <Menu.GroupLabel>{t("memo.batch-export.tag-heading", { tag })}</Menu.GroupLabel>
+                {choices.map((choice) => (
+                  <Menu.Item key={choice.format + String(choice.merge)} onClick={() => request({ tag }, choice)} icon={<choice.icon />}>
+                    {choice.label}
+                  </Menu.Item>
+                ))}
+              </Menu.Group>
+              <Menu.Separator />
+            </>
+          )}
+          <Menu.Item onClick={() => memoSelection.start()} icon={<CheckSquareIcon />}>
+            {t("memo.batch-export.select")}
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+      {dialog}
+    </>
   );
 };
 
@@ -82,7 +99,7 @@ export const MemoBatchExportButton = ({ tag }: { tag?: string }) => {
 export const MemoSelectionBar = () => {
   const t = useTranslate();
   const choices = useChoices();
-  const { busy, run } = useRunExport();
+  const { busy, request, dialog } = useRunExport();
   const selected = useMemoSelection((s) => s.selected);
   const visibleCount = useMemoSelection((s) => s.visible.length);
   const allSelected = visibleCount > 0 && selected.size >= visibleCount;
@@ -100,9 +117,7 @@ export const MemoSelectionBar = () => {
           {choices.map((choice) => (
             <Menu.Item
               key={choice.format + String(choice.merge)}
-              onClick={async () => {
-                if (await run({ names: [...selected] }, choice)) memoSelection.exit();
-              }}
+              onClick={() => request({ names: [...selected] }, choice, () => memoSelection.exit())}
               icon={<choice.icon />}
             >
               {choice.label}
@@ -111,6 +126,7 @@ export const MemoSelectionBar = () => {
         </Menu.Popup>
       </Menu.Root>
       <Button variant="ghost" size="sm" onClick={() => memoSelection.exit()} aria-label={t("common.cancel")} icon={<XIcon />} />
+      {dialog}
     </div>
   );
 };

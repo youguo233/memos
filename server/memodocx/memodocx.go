@@ -66,7 +66,7 @@ func (s *Service) serveMemo(w http.ResponseWriter, r *http.Request) error {
 	if err := s.checkRead(ctx, r, memo); err != nil {
 		return err
 	}
-	return s.render(ctx, w, "", []*store.Memo{memo}, s.location(ctx, r), "memo-"+uid+".docx")
+	return s.render(ctx, w, "", []*store.Memo{memo}, s.location(ctx, r), exportOptionsFromQuery(r.URL.Query()), "memo-"+uid+".docx")
 }
 
 func (s *Service) serveAll(w http.ResponseWriter, r *http.Request) error {
@@ -103,13 +103,13 @@ func (s *Service) serveAll(w http.ResponseWriter, r *http.Request) error {
 		}
 		selected = append(selected, memo)
 	}
-	return s.render(ctx, w, "Memos · "+name, selected, loc, fmt.Sprintf("memos-%s-%s.docx", user.Username, time.Now().In(loc).Format("20060102-150405")))
+	return s.render(ctx, w, "Memos · "+name, selected, loc, exportOptionsFromQuery(r.URL.Query()), fmt.Sprintf("memos-%s-%s.docx", user.Username, time.Now().In(loc).Format("20060102-150405")))
 }
 
 // render converts memos with pandoc when available, otherwise with the
 // built-in pure-Go generator.
-func (s *Service) render(ctx context.Context, w http.ResponseWriter, title string, memos []*store.Memo, loc *time.Location, filename string) error {
-	data, err := s.renderDocx(ctx, title, memos, loc)
+func (s *Service) render(ctx context.Context, w http.ResponseWriter, title string, memos []*store.Memo, loc *time.Location, opts exportOptions, filename string) error {
+	data, err := s.renderDocx(ctx, title, memos, loc, opts)
 	if err != nil {
 		return err
 	}
@@ -117,11 +117,11 @@ func (s *Service) render(ctx context.Context, w http.ResponseWriter, title strin
 }
 
 // renderDocx returns the .docx bytes for memos.
-func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.Memo, loc *time.Location) ([]byte, error) {
+func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.Memo, loc *time.Location, opts exportOptions) ([]byte, error) {
 	if bin := pandocPath(); bin != "" {
 		entries := make([]entry, 0, len(memos))
 		for _, memo := range memos {
-			sec := section(memo, loc)
+			sec := section(memo, loc, opts)
 			entries = append(entries, entry{Title: sec.Title, Subtitle: sec.Subtitle, Markdown: stripTrailingTagLines(s.memoImages(ctx, memo))})
 		}
 		md := buildMarkdown(entries)
@@ -143,7 +143,7 @@ func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.M
 	}
 	doc := &docx.Document{Title: title}
 	for _, memo := range memos {
-		doc.Sections = append(doc.Sections, section(memo, loc))
+		doc.Sections = append(doc.Sections, section(memo, loc, opts))
 	}
 	if len(doc.Sections) == 0 {
 		doc.Sections = []docx.Section{{Markdown: "_No memos in the selected range._"}}
@@ -157,19 +157,58 @@ func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.M
 
 var pandocMissingOnce sync.Once
 
-func section(memo *store.Memo, loc *time.Location) docx.Section {
+// exportOptions selects which metadata the Word/Markdown export prints.
+// Both default to true (the historical output) when the client sends nothing.
+type exportOptions struct {
+	// IncludeTime prints the created-time heading and the "updated ..." stamp.
+	IncludeTime bool
+	// IncludeVisibility prints the PRIVATE / PROTECTED / PUBLIC label.
+	IncludeVisibility bool
+}
+
+// exportOptionsFromQuery reads ?includeTime=&includeVisibility= ("false", "0"
+// or "no" turn an option off). Missing or unparsable values keep the default.
+func exportOptionsFromQuery(q url.Values) exportOptions {
+	return exportOptions{
+		IncludeTime:       boolParam(q.Get("includeTime"), true),
+		IncludeVisibility: boolParam(q.Get("includeVisibility"), true),
+	}
+}
+
+func boolParam(raw string, def bool) bool {
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.ParseBool(raw)
+	if err != nil {
+		switch strings.ToLower(raw) {
+		case "no", "off":
+			return false
+		case "yes", "on":
+			return true
+		}
+		return def
+	}
+	return v
+}
+
+func section(memo *store.Memo, loc *time.Location, opts exportOptions) docx.Section {
 	var sub []string
 	if tags := memo.Payload.GetTags(); len(tags) > 0 {
 		sub = append(sub, "#"+strings.Join(tags, " #"))
 	}
-	if memo.Visibility != "" && memo.Visibility != store.SpaceAudience {
+	if opts.IncludeVisibility && memo.Visibility != "" && memo.Visibility != store.SpaceAudience {
 		sub = append(sub, string(memo.Visibility))
 	}
-	if memo.UpdatedTs != memo.CreatedTs {
+	if opts.IncludeTime && memo.UpdatedTs != memo.CreatedTs {
 		sub = append(sub, "updated "+time.Unix(memo.UpdatedTs, 0).In(loc).Format("2006-01-02 15:04"))
 	}
+	title := ""
+	if opts.IncludeTime {
+		title = time.Unix(memo.CreatedTs, 0).In(loc).Format("2006-01-02 15:04 MST")
+	}
 	return docx.Section{
-		Title:    time.Unix(memo.CreatedTs, 0).In(loc).Format("2006-01-02 15:04 MST"),
+		Title:    title,
 		Subtitle: strings.Join(sub, " · "),
 		Markdown: stripTrailingTagLines(memo.Content),
 	}

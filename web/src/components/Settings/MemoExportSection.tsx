@@ -3,11 +3,13 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { Button, Field, Fieldset, Input, Radio, RadioGroup } from "@usememos/ui";
 import { DownloadIcon, FileDownIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import MemoExportOptionsDialog from "@/components/MemoExportOptionsDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { getErrorMessage } from "@/lib/error";
 import { exportAllMemosDocx } from "@/lib/memo-docx";
 import { importStagedMemos, type StagedMemoImport, stageMemoImport } from "@/lib/memo-export";
+import type { MemoExportOptions } from "@/lib/memo-export-options";
 import { zdayjs } from "@/lib/timezone";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { ImportMemosIssue, ImportMemosReport } from "@/types/proto/api/user_service_pb";
@@ -66,12 +68,13 @@ const MemoExportSection = () => {
   const [docxStart, setDocxStart] = useState("");
   const [docxEnd, setDocxEnd] = useState("");
   const [stage, setStage] = useState<ImportStage>({ kind: "idle" });
+  const [docxOptionsOpen, setDocxOptionsOpen] = useState(false);
   const isAdmin = user?.role === User_Role.ADMIN;
 
-  const handleExportDocx = async () => {
+  const handleExportDocx = async (options: MemoExportOptions) => {
     setDocxExporting(true);
     try {
-      await exportAllMemosDocx(docxStart || undefined, docxEnd || undefined, userGeneralSetting?.timezone);
+      await exportAllMemosDocx(docxStart || undefined, docxEnd || undefined, userGeneralSetting?.timezone, options);
       toast.add({ title: t("setting.memo-export.export-success"), type: "success" });
     } catch (error) {
       showErrorToast(getErrorMessage(error, t("setting.memo-export.export-failed")));
@@ -154,7 +157,7 @@ const MemoExportSection = () => {
             </div>
           </SettingListItem>
           <SettingListItem label={t("setting.memo-export.docx-label")} description={t("setting.memo-export.docx-detail")}>
-            <Button variant="neutral" disabled={docxExporting} onClick={handleExportDocx} icon={<FileDownIcon />}>
+            <Button variant="neutral" disabled={docxExporting} onClick={() => setDocxOptionsOpen(true)} icon={<FileDownIcon />}>
               {docxExporting ? t("setting.memo-export.exporting") : t("setting.memo-export.docx-action")}
             </Button>
           </SettingListItem>
@@ -255,6 +258,7 @@ const MemoExportSection = () => {
           </div>
         )}
       </SettingGroup>
+      <MemoExportOptionsDialog open={docxOptionsOpen} onOpenChange={setDocxOptionsOpen} onConfirm={handleExportDocx} />
     </SettingSection>
   );
 };

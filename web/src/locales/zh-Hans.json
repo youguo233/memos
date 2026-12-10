@@ -458,6 +458,13 @@
       "select-memo": "选择要导出的备忘录",
       "selected": "已选",
       "select-this": "选择"
+    },
+    "export-options": {
+      "title": "导出选项",
+      "description": "选择除正文外要包含的内容，下次导出时会记住这次的选择。",
+      "include-time": "包含时间（创建时间和更新时间）",
+      "include-visibility": "包含笔记属性（PRIVATE、PROTECTED、PUBLIC）",
+      "export": "导出"
     }
   },
   "message": {

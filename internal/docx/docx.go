@@ -61,7 +61,7 @@ func (d *Document) Write(w io.Writer) error {
 		b.para("Title", "", []run{{text: d.Title}})
 	}
 	for i, s := range d.Sections {
-		if i > 0 && s.Title != "" {
+		if i > 0 {
 			b.body.WriteString(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`)
 		}
 		if s.Title != "" {

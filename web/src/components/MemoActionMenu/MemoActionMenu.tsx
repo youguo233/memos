@@ -20,9 +20,11 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import MemoExportOptionsDialog from "@/components/MemoExportOptionsDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { getErrorMessage } from "@/lib/error";
 import { exportMemoDocx, exportMemoMarkdown } from "@/lib/memo-docx";
+import type { MemoExportOptions } from "@/lib/memo-export-options";
 import { memoSelection } from "@/lib/memo-selection";
 import { showErrorToast } from "@/lib/toast";
 import { State } from "@/types/proto/api/common_pb";
@@ -48,6 +50,8 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  // Which single-memo export is waiting for the options dialog (null = closed).
+  const [exportFormat, setExportFormat] = useState<"docx" | "md" | null>(null);
 
   // Derived state
   const isComment = Boolean(memo.parent);
@@ -88,17 +92,14 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     </MenuPrimitive.LinkItem>
   );
 
-  const handleExportDocx = async () => {
+  const handleExport = async (options: MemoExportOptions) => {
+    if (!exportFormat) return;
     try {
-      await exportMemoDocx(memo.name, userGeneralSetting?.timezone);
-    } catch (error) {
-      showErrorToast(getErrorMessage(error, t("memo.export-docx-failed")));
-    }
-  };
-
-  const handleExportMarkdown = async () => {
-    try {
-      await exportMemoMarkdown(memo.name, userGeneralSetting?.timezone);
+      if (exportFormat === "docx") {
+        await exportMemoDocx(memo.name, userGeneralSetting?.timezone, options);
+      } else {
+        await exportMemoMarkdown(memo.name, userGeneralSetting?.timezone, options);
+      }
     } catch (error) {
       showErrorToast(getErrorMessage(error, t("memo.export-docx-failed")));
     }
@@ -106,10 +107,10 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   const exportItems = (
     <>
-      <Menu.Item onClick={handleExportDocx} icon={<FileDownIcon />}>
+      <Menu.Item onClick={() => setExportFormat("docx")} icon={<FileDownIcon />}>
         {t("memo.export-docx")}
       </Menu.Item>
-      <Menu.Item onClick={handleExportMarkdown} icon={<FileTextIcon />}>
+      <Menu.Item onClick={() => setExportFormat("md")} icon={<FileTextIcon />}>
         {t("memo.export-markdown")}
       </Menu.Item>
       {!isComment && (
@@ -224,6 +225,11 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         cancelLabel={t("common.cancel")}
         onConfirm={confirmDeleteMemo}
         confirmVariant="danger"
+      />
+      <MemoExportOptionsDialog
+        open={exportFormat !== null}
+        onOpenChange={(open) => !open && setExportFormat(null)}
+        onConfirm={handleExport}
       />
     </Menu.Root>
   );
