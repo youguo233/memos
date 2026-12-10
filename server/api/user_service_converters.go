@@ -184,11 +184,12 @@ func convertUserSettingFromStore(storeSetting *storepb.UserSetting, user *store.
 		if general := storeSetting.GetGeneral(); general != nil {
 			setting.Value = &apipb.UserSetting_GeneralSetting_{
 				GeneralSetting: &apipb.UserSetting_GeneralSetting{
-					Locale:            general.Locale,
-					MemoVisibility:    general.MemoVisibility,
-					Theme:             general.Theme,
-					SaveMediaMetadata: general.SaveMediaMetadata,
-					Timezone:          general.Timezone,
+					Locale:               general.Locale,
+					MemoVisibility:       general.MemoVisibility,
+					Theme:                general.Theme,
+					SaveMediaMetadata:    general.SaveMediaMetadata,
+					Timezone:             general.Timezone,
+					DisallowPasswordAuth: general.DisallowPasswordAuth,
 				},
 			}
 		} else {
@@ -245,11 +246,12 @@ func convertUserSettingToStore(apiSetting *apipb.UserSetting, userID int32, key 
 		if general := apiSetting.GetGeneralSetting(); general != nil {
 			storeSetting.Value = &storepb.UserSetting_General{
 				General: &storepb.GeneralUserSetting{
-					Locale:            general.Locale,
-					MemoVisibility:    general.MemoVisibility,
-					Theme:             general.Theme,
-					SaveMediaMetadata: general.SaveMediaMetadata,
-					Timezone:          general.Timezone,
+					Locale:               general.Locale,
+					MemoVisibility:       general.MemoVisibility,
+					Theme:                general.Theme,
+					SaveMediaMetadata:    general.SaveMediaMetadata,
+					Timezone:             general.Timezone,
+					DisallowPasswordAuth: general.DisallowPasswordAuth,
 				},
 			}
 		} else {

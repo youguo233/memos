@@ -131,6 +131,10 @@ func (s *APIService) DeleteLinkedIdentity(ctx context.Context, request *apipb.De
 		return nil, err
 	}
 
+	if err := s.checkKeepsAlternativeLogin(ctx, userID, 0, existing.ID); err != nil {
+		return nil, err
+	}
+
 	if err := s.Store.DeleteUserIdentities(ctx, &store.DeleteUserIdentity{
 		UserID:   &userID,
 		Provider: &provider,

@@ -16,6 +16,7 @@ import UpdateAccountDialog from "../UpdateAccountDialog";
 import UserAvatar from "../UserAvatar";
 import LinkedIdentitySection from "./LinkedIdentitySection";
 import PasskeySection from "./PasskeySection";
+import PersonalPasswordLoginSetting from "./PersonalPasswordLoginSetting";
 import SettingGroup from "./SettingGroup";
 import SettingSection from "./SettingSection";
 import UsageSection from "./UsageSection";
@@ -75,6 +76,8 @@ const MyAccountSection = () => {
       <LinkedIdentitySection />
 
       <PasskeySection />
+
+      <PersonalPasswordLoginSetting />
 
       <SettingGroup showSeparator title={t("setting.account.danger-area")} description={t("setting.account.danger-area-description")}>
         {/* A plain row: red is kept for the confirm step, not the section that leads to it. */}

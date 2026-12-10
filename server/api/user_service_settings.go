@@ -123,6 +123,19 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 					}
 				}
 				updatedGeneral.Timezone = incomingGeneral.Timezone
+			case "disallow_password_auth":
+				// Turning it on needs another way to sign in (a passkey or a linked
+				// identity provider), otherwise the user would lock themselves out.
+				if incomingGeneral.DisallowPasswordAuth && !updatedGeneral.DisallowPasswordAuth {
+					alternatives, err := s.countAlternativeLogins(ctx, userID, 0, 0)
+					if err != nil {
+						return nil, status.Errorf(codes.Internal, "failed to count passkeys and linked identities: %v", err)
+					}
+					if alternatives == 0 {
+						return nil, status.Error(codes.FailedPrecondition, "add a passkey or link an identity provider before disallowing password login for this account")
+					}
+				}
+				updatedGeneral.DisallowPasswordAuth = incomingGeneral.DisallowPasswordAuth
 			default:
 				// Ignore unsupported fields.
 			}

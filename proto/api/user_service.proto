@@ -514,6 +514,11 @@ message UserSetting {
     // Optional. A custom IANA time zone (e.g. Asia/Shanghai) used for exports.
     // Empty means the device (browser) time zone.
     string timezone = 5 [(google.api.field_behavior) = OPTIONAL];
+
+    // Optional. Whether this user personally disallows password sign-in for
+    // their own account only. Enabling it requires at least one passkey or
+    // linked identity provider on the account.
+    bool disallow_password_auth = 6 [(google.api.field_behavior) = OPTIONAL];
   }
 
   // WebhooksSetting holds a user's webhooks.

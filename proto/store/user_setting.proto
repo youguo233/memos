@@ -52,6 +52,9 @@ message GeneralUserSetting {
   bool save_media_metadata = 4;
   // The user's custom IANA time zone for exports; empty means the device zone.
   string timezone = 5;
+  // Whether this user personally disallows password sign-in for their own
+  // account. Independent of the instance-wide setting of the same name.
+  bool disallow_password_auth = 6;
 }
 
 message EditorUserSetting {

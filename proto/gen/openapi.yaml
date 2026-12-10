@@ -5737,6 +5737,12 @@ components:
                     description: |-
                         Optional. A custom IANA time zone (e.g. Asia/Shanghai) used for exports.
                          Empty means the device (browser) time zone.
+                disallowPasswordAuth:
+                    type: boolean
+                    description: |-
+                        Optional. Whether this user personally disallows password sign-in for
+                         their own account only. Enabling it requires at least one passkey or
+                         linked identity provider on the account.
             description: GeneralSetting holds general user preferences.
         UserSetting_TagMetadata:
             type: object

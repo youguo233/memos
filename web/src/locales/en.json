@@ -639,7 +639,12 @@
       "update-information": "Update Information",
       "username-note": "Used to sign in",
       "avatar-too-large": "Choose an image of 2 MB or less.",
-      "avatar-unreadable": "This image can't be read. Try another file."
+      "avatar-unreadable": "This image can't be read. Try another file.",
+      "personal-password-login-title": "Password login",
+      "personal-password-login-group-description": "Only applies to your own account.",
+      "personal-disallow-password-login": "Disallow password login (only me)",
+      "personal-disallow-password-login-description": "Only affects this account. You can still sign in with a passkey or a linked identity provider.",
+      "personal-disallow-password-login-no-alternative": "Add a passkey or link an identity provider first, otherwise you would be locked out of this account."
     },
     "ai": {
       "add-provider": "Add provider",
@@ -1441,7 +1446,8 @@
     "authenticate-failed": "Failed to authenticate.",
     "update-profile-failed": "Failed to update profile",
     "unlink-identity-failed": "Failed to unlink identity provider.",
-    "link-identity-failed": "Failed to initiate account linking. Please try again."
+    "link-identity-failed": "Failed to initiate account linking. Please try again.",
+    "personal-password-auth-disabled": "Password login is disabled for this account. Please sign in with a passkey or single sign-on."
   },
   "attachment-preview": {
     "title": "Attachment preview",

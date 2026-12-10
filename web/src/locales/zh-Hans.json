@@ -955,7 +955,12 @@
       "username-note": "用于登录",
       "email-in-use": "此邮箱已被其他帐户使用。",
       "avatar-too-large": "请选择不超过 2 MB 的图片。",
-      "avatar-unreadable": "无法读取此图片，请换一个文件。"
+      "avatar-unreadable": "无法读取此图片，请换一个文件。",
+      "personal-password-login-title": "密码登录",
+      "personal-password-login-group-description": "只对你自己的账号生效。",
+      "personal-disallow-password-login": "禁止使用密码登录（仅自己）",
+      "personal-disallow-password-login-description": "只影响当前这个账号。开启后仍可用通行密钥或已关联的第三方账号登录。",
+      "personal-disallow-password-login-no-alternative": "请先添加通行密钥或关联第三方账号，否则开启后将无法登录此账号。"
     },
     "instance": {
       "access-description": "控制该实例的公开访问、注册、登录和资料编辑。",
@@ -1441,7 +1446,8 @@
     "authenticate-failed": "身份验证失败。",
     "update-profile-failed": "更新个人资料失败",
     "unlink-identity-failed": "解除身份提供商关联失败。",
-    "link-identity-failed": "无法开始关联账号，请重试。"
+    "link-identity-failed": "无法开始关联账号，请重试。",
+    "personal-password-auth-disabled": "该账号已禁止密码登录，请使用通行密钥或单点登录。"
   },
   "attachment-preview": {
     "title": "附件预览",

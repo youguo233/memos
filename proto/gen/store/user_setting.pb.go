@@ -284,9 +284,12 @@ type GeneralUserSetting struct {
 	// Whether the official client should save metadata from future media uploads.
 	SaveMediaMetadata bool `protobuf:"varint,4,opt,name=save_media_metadata,json=saveMediaMetadata,proto3" json:"save_media_metadata,omitempty"`
 	// The user's custom IANA time zone for exports; empty means the device zone.
-	Timezone      string `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Timezone string `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	// Whether this user personally disallows password sign-in for their own
+	// account. Independent of the instance-wide setting of the same name.
+	DisallowPasswordAuth bool `protobuf:"varint,6,opt,name=disallow_password_auth,json=disallowPasswordAuth,proto3" json:"disallow_password_auth,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GeneralUserSetting) Reset() {
@@ -352,6 +355,13 @@ func (x *GeneralUserSetting) GetTimezone() string {
 		return x.Timezone
 	}
 	return ""
+}
+
+func (x *GeneralUserSetting) GetDisallowPasswordAuth() bool {
+	if x != nil {
+		return x.DisallowPasswordAuth
+	}
+	return false
 }
 
 type EditorUserSetting struct {
@@ -1181,13 +1191,14 @@ const file_store_user_setting_proto_rawDesc = "" +
 	"\x04TAGS\x10\x06\x12\n" +
 	"\n" +
 	"\x06EDITOR\x10\aB\a\n" +
-	"\x05value\"\xb7\x01\n" +
+	"\x05value\"\xed\x01\n" +
 	"\x12GeneralUserSetting\x12\x16\n" +
 	"\x06locale\x18\x01 \x01(\tR\x06locale\x12'\n" +
 	"\x0fmemo_visibility\x18\x02 \x01(\tR\x0ememoVisibility\x12\x14\n" +
 	"\x05theme\x18\x03 \x01(\tR\x05theme\x12.\n" +
 	"\x13save_media_metadata\x18\x04 \x01(\bR\x11saveMediaMetadata\x12\x1a\n" +
-	"\btimezone\x18\x05 \x01(\tR\btimezone\"4\n" +
+	"\btimezone\x18\x05 \x01(\tR\btimezone\x124\n" +
+	"\x16disallow_password_auth\x18\x06 \x01(\bR\x14disallowPasswordAuth\"4\n" +
 	"\x11EditorUserSetting\x12\x1f\n" +
 	"\vsource_mode\x18\x01 \x01(\bR\n" +
 	"sourceMode\"s\n" +

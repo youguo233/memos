@@ -13,6 +13,7 @@ export interface ErrorInfo {
 export const ERROR_REASON_RATE_LIMITED = "RATE_LIMITED";
 export const ERROR_REASON_CHALLENGE_REQUIRED = "CHALLENGE_REQUIRED";
 export const ERROR_REASON_QUOTA_EXCEEDED = "QUOTA_EXCEEDED";
+export const ERROR_REASON_PERSONAL_PASSWORD_AUTH_DISABLED = "PERSONAL_PASSWORD_AUTH_DISABLED";
 
 const ERROR_INFO_TYPE = "google.rpc.ErrorInfo";
 
@@ -131,6 +132,9 @@ export function getErrorMessage(error: unknown, fallback = translate("common.unk
     const limitMessage = getQuotaExceededMessage(error);
     if (limitMessage !== undefined) {
       return limitMessage;
+    }
+    if (hasErrorReason(error, ERROR_REASON_PERSONAL_PASSWORD_AUTH_DISABLED)) {
+      return translate("error.personal-password-auth-disabled");
     }
     return error.rawMessage || fallback;
   }

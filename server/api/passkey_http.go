@@ -15,6 +15,7 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 
 	"github.com/usememos/memos/internal/random"
 	"github.com/usememos/memos/server/auth"
@@ -200,6 +201,10 @@ func (s *APIService) RegisterPasskeyRoutes(mux *http.ServeMux) {
 		id, err := strconv.Atoi(r.PathValue("id"))
 		if err != nil {
 			jsonError(w, http.StatusBadRequest, "invalid id")
+			return
+		}
+		if err := s.checkKeepsAlternativeLogin(r.Context(), user.ID, int32(id), 0); err != nil {
+			jsonError(w, http.StatusConflict, status.Convert(err).Message())
 			return
 		}
 		ok, err := s.Store.DeleteUserPasskey(r.Context(), user.ID, int32(id))

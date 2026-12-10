@@ -94,6 +94,14 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
 		if instanceGeneralSetting.DisallowPasswordAuth && user.Role == store.RoleUser {
 			return nil, status.Errorf(codes.PermissionDenied, "password signin is not allowed")
 		}
+		// The user's own setting applies to this account only, admins included.
+		personalDisallow, err := s.userDisallowsPasswordAuth(ctx, user.ID)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to get user general setting, error: %v", err)
+		}
+		if personalDisallow {
+			return nil, newPersonalPasswordAuthDisabledError()
+		}
 		existingUser = user
 	} else if ssoCredentials := request.GetSsoCredentials(); ssoCredentials != nil {
 		// Authentication Method 2: SSO (OAuth2) authentication
