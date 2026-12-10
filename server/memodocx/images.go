@@ -36,7 +36,7 @@ var attachmentRe = regexp.MustCompile(`^(?:https?://[^/]+)?/file/attachments/([^
 // the server filesystem or network) or, when it cannot be resolved, demoted
 // to a plain link. Image attachments of the memo that are not referenced
 // inline are appended; other attachments are listed by name.
-func (s *Service) memoImages(ctx context.Context, memo *store.Memo) string {
+func (s *Service) memoImages(ctx context.Context, memo *store.Memo, opts exportOptions) string {
 	atts, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoID: &memo.ID})
 	if err != nil {
 		slog.Warn("docx export: failed to list attachments", "memo", memo.UID, "error", err)
@@ -89,6 +89,11 @@ func (s *Service) memoImages(ctx context.Context, memo *store.Memo) string {
 				continue
 			}
 		}
+		if rel, ok := opts.links[a.UID]; ok {
+			// Packed next to the document: link to the sibling file.
+			files = append(files, "- ["+escapeInline(a.Filename)+"](<"+rel+">)")
+			continue
+		}
 		files = append(files, "- "+escapeInline(a.Filename))
 	}
 	if len(extra) > 0 {
@@ -97,7 +102,7 @@ func (s *Service) memoImages(ctx context.Context, memo *store.Memo) string {
 	if len(files) > 0 {
 		content += "\n\n*Attachments:*\n\n" + strings.Join(files, "\n")
 	}
-	return content
+	return rewriteAttachmentLinks(content, opts.links, opts.origins)
 }
 
 // rewriteImages replaces each image URL via resolve; an empty result turns the

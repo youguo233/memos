@@ -66,7 +66,7 @@ func (s *Service) serveMemo(w http.ResponseWriter, r *http.Request) error {
 	if err := s.checkRead(ctx, r, memo); err != nil {
 		return err
 	}
-	return s.render(ctx, w, "", []*store.Memo{memo}, s.location(ctx, r), exportOptionsFromQuery(r.URL.Query()), "memo-"+uid+".docx")
+	return s.render(ctx, w, "", []*store.Memo{memo}, s.location(ctx, r), exportOptionsFromRequest(r), "memo-"+uid+".docx")
 }
 
 func (s *Service) serveAll(w http.ResponseWriter, r *http.Request) error {
@@ -103,17 +103,51 @@ func (s *Service) serveAll(w http.ResponseWriter, r *http.Request) error {
 		}
 		selected = append(selected, memo)
 	}
-	return s.render(ctx, w, "Memos · "+name, selected, loc, exportOptionsFromQuery(r.URL.Query()), fmt.Sprintf("memos-%s-%s.docx", user.Username, time.Now().In(loc).Format("20060102-150405")))
+	return s.render(ctx, w, "Memos · "+name, selected, loc, exportOptionsFromRequest(r), fmt.Sprintf("memos-%s-%s.docx", user.Username, time.Now().In(loc).Format("20060102-150405")))
 }
 
 // render converts memos with pandoc when available, otherwise with the
 // built-in pure-Go generator.
 func (s *Service) render(ctx context.Context, w http.ResponseWriter, title string, memos []*store.Memo, loc *time.Location, opts exportOptions, filename string) error {
+	if opts.IncludeAttachments {
+		doc, err := s.docxZipDoc(ctx, title, memos, loc, opts, filename)
+		if err != nil {
+			return err
+		}
+		return s.writeExportZip(w, []zipDoc{doc}, zipDownloadName(filename))
+	}
 	data, err := s.renderDocx(ctx, title, memos, loc, opts)
 	if err != nil {
 		return err
 	}
 	return writeBytes(w, data, filename)
+}
+
+// docxZipDoc renders memos into one Word document placed at the zip root,
+// with the memos' attachments beside it. Attachment references in the
+// document become relative links to those sibling files.
+func (s *Service) docxZipDoc(ctx context.Context, title string, memos []*store.Memo, loc *time.Location, opts exportOptions, filename string) (zipDoc, error) {
+	var atts []*zipAttachment
+	for _, memo := range memos {
+		atts = append(atts, s.memoAttachments(ctx, memo)...)
+	}
+	used := map[string]bool{}
+	reserveName(used, filename)
+	nameAttachments(used, atts)
+	opts.links = linksFor(atts)
+	data, err := s.renderDocx(ctx, title, memos, loc, opts)
+	if err != nil {
+		return zipDoc{}, err
+	}
+	return zipDoc{name: filename, data: data, atts: atts}, nil
+}
+
+func (s *Service) writeExportZip(w http.ResponseWriter, docs []zipDoc, filename string) error {
+	data, err := buildExportZip(docs)
+	if err != nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to build zip", Cause: err}
+	}
+	return writeFile(w, data, "application/zip", filename)
 }
 
 // renderDocx returns the .docx bytes for memos.
@@ -122,7 +156,7 @@ func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.M
 		entries := make([]entry, 0, len(memos))
 		for _, memo := range memos {
 			sec := section(memo, loc, opts)
-			entries = append(entries, entry{Title: sec.Title, Subtitle: sec.Subtitle, Markdown: stripTrailingTagLines(s.memoImages(ctx, memo))})
+			entries = append(entries, entry{Title: sec.Title, Subtitle: sec.Subtitle, Markdown: stripTrailingTagLines(s.memoImages(ctx, memo, opts))})
 		}
 		md := buildMarkdown(entries)
 		if len(entries) == 0 {
@@ -143,7 +177,14 @@ func (s *Service) renderDocx(ctx context.Context, title string, memos []*store.M
 	}
 	doc := &docx.Document{Title: title}
 	for _, memo := range memos {
-		doc.Sections = append(doc.Sections, section(memo, loc, opts))
+		sec := section(memo, loc, opts)
+		if opts.IncludeAttachments {
+			// The built-in generator cannot embed images; link attachment
+			// references to the files packed next to the document and list
+			// the memo's attachments as relative links.
+			sec.Markdown = s.builtinAttachmentLinks(ctx, memo, sec.Markdown, opts)
+		}
+		doc.Sections = append(doc.Sections, sec)
 	}
 	if len(doc.Sections) == 0 {
 		doc.Sections = []docx.Section{{Markdown: "_No memos in the selected range._"}}
@@ -164,15 +205,34 @@ type exportOptions struct {
 	IncludeTime bool
 	// IncludeVisibility prints the PRIVATE / PROTECTED / PUBLIC label.
 	IncludeVisibility bool
+	// IncludeAttachments packs the exported document(s) into a zip together
+	// with the memos' attachment files, in the same directory as the document
+	// that references them. Defaults to false.
+	IncludeAttachments bool
+
+	// links maps attachment uid -> relative link for attachments packed next
+	// to the document being rendered (only when IncludeAttachments).
+	links attachmentLinks
+	// origins are this instance's origins, for rewriting absolute URLs.
+	origins []string
 }
 
 // exportOptionsFromQuery reads ?includeTime=&includeVisibility= ("false", "0"
 // or "no" turn an option off). Missing or unparsable values keep the default.
 func exportOptionsFromQuery(q url.Values) exportOptions {
 	return exportOptions{
-		IncludeTime:       boolParam(q.Get("includeTime"), true),
-		IncludeVisibility: boolParam(q.Get("includeVisibility"), true),
+		IncludeTime:        boolParam(q.Get("includeTime"), true),
+		IncludeVisibility:  boolParam(q.Get("includeVisibility"), true),
+		IncludeAttachments: boolParam(q.Get("includeAttachments"), false),
 	}
+}
+
+// exportOptionsFromRequest reads the export options and records the request's
+// origins so absolute attachment URLs on this instance can be rewritten.
+func exportOptionsFromRequest(r *http.Request) exportOptions {
+	opts := exportOptionsFromQuery(r.URL.Query())
+	opts.origins = requestOrigins(r)
+	return opts
 }
 
 func boolParam(raw string, def bool) bool {

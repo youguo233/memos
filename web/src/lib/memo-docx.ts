@@ -24,7 +24,7 @@ async function downloadDocx(
   }
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const match = /filename\*=UTF-8''([^;]+)/.exec(disposition);
-  const filename = match ? decodeURIComponent(match[1]) : fallbackName;
+  const filename = match ? decodeURIComponent(match[1]) : options?.includeAttachments ? withZipExtension(fallbackName) : fallbackName;
   const url = URL.createObjectURL(await response.blob());
   downloadFileFromUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -53,6 +53,11 @@ export async function exportMemoMarkdown(memoName: string, tz?: string, options?
   await downloadDocx(`/file/memos/${encodeURIComponent(uid)}/md`, {}, `memo-${uid}.md`, tz, options);
 }
 
+// withZipExtension swaps a download name's extension for .zip.
+function withZipExtension(name: string): string {
+  return `${name.replace(/\.[^./]+$/, "")}.zip`;
+}
+
 export type BatchExportFormat = "md" | "docx";
 
 // exportMemosBatch downloads several memos at once: a zip with one file per
@@ -76,7 +81,9 @@ export async function exportMemosBatch(
   }
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const match = /filename\*=UTF-8''([^;]+)/.exec(disposition);
-  const filename = match ? decodeURIComponent(match[1]) : `memos.${options.merge ? format : "zip"}`;
+  // With attachments the server always answers with a zip, merged or not.
+  const zipped = !options.merge || !!options.content?.includeAttachments;
+  const filename = match ? decodeURIComponent(match[1]) : `memos.${zipped ? "zip" : format}`;
   const url = URL.createObjectURL(await response.blob());
   downloadFileFromUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 1000);

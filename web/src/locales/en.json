@@ -535,6 +535,7 @@
       "description": "Choose what to include besides the memo content. Your choice is remembered for next time.",
       "include-time": "Include time (created and updated)",
       "include-visibility": "Include note visibility (PRIVATE, PROTECTED, PUBLIC)",
+      "include-attachments": "Include attachments",
       "export": "Export"
     }
   },

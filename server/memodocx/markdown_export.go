@@ -33,8 +33,18 @@ func (s *Service) serveMemoMarkdown(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 	loc := s.location(ctx, r)
-	data := []byte(s.memoMarkdown(ctx, memo, loc, exportOptionsFromQuery(r.URL.Query())))
+	opts := exportOptionsFromRequest(r)
 	filename := "memo-" + time.Unix(memo.CreatedTs, 0).In(loc).Format("20060102-1504") + "-" + uid + ".md"
+	if opts.IncludeAttachments {
+		atts := s.memoAttachments(ctx, memo)
+		used := map[string]bool{}
+		reserveName(used, filename)
+		nameAttachments(used, atts)
+		opts.links = linksFor(atts)
+		doc := zipDoc{name: filename, data: []byte(s.memoMarkdown(ctx, memo, loc, opts)), mod: time.Unix(memo.UpdatedTs, 0), atts: atts}
+		return s.writeExportZip(w, []zipDoc{doc}, zipDownloadName(filename))
+	}
+	data := []byte(s.memoMarkdown(ctx, memo, loc, opts))
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+asciiFilename(filename)+`"; filename*=UTF-8''`+url.PathEscape(filename))
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -74,6 +84,9 @@ func (s *Service) memoMarkdown(ctx context.Context, memo *store.Memo, loc *time.
 		if strings.Contains(memo.Content, a.UID) {
 			continue // already referenced in the body
 		}
+		if rel, ok := opts.links[a.UID]; ok {
+			href = rel // packed next to this file in the zip
+		}
 		label := escapeInline(a.Filename)
 		if strings.HasPrefix(a.Type, "image/") {
 			links = append(links, "!["+label+"](<"+href+">)")
@@ -84,7 +97,7 @@ func (s *Service) memoMarkdown(ctx context.Context, memo *store.Memo, loc *time.
 	if len(links) > 0 {
 		b.WriteString("\n---\n\n**Attachments:**\n\n" + strings.Join(links, "\n\n") + "\n")
 	}
-	return b.String()
+	return rewriteAttachmentLinks(b.String(), opts.links, opts.origins)
 }
 
 func asciiFilename(s string) string {

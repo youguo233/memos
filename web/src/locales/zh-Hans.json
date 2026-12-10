@@ -464,6 +464,7 @@
       "description": "选择除正文外要包含的内容，下次导出时会记住这次的选择。",
       "include-time": "包含时间（创建时间和更新时间）",
       "include-visibility": "包含笔记属性（PRIVATE、PROTECTED、PUBLIC）",
+      "include-attachments": "是否包含附件",
       "export": "导出"
     }
   },

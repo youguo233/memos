@@ -3,6 +3,7 @@ package memodocx
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -32,6 +33,8 @@ type batchRequest struct {
 	// name when present; both default to true.
 	IncludeTime       *bool `json:"includeTime"`
 	IncludeVisibility *bool `json:"includeVisibility"`
+	// IncludeAttachments overrides ?includeAttachments= when present; default false.
+	IncludeAttachments *bool `json:"includeAttachments"`
 }
 
 // serveBatch handles
@@ -108,15 +111,22 @@ func (s *Service) serveBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	loc := s.location(ctx, r)
-	opts := exportOptionsFromQuery(r.URL.Query())
+	opts := exportOptionsFromRequest(r)
 	if req.IncludeTime != nil {
 		opts.IncludeTime = *req.IncludeTime
 	}
 	if req.IncludeVisibility != nil {
 		opts.IncludeVisibility = *req.IncludeVisibility
 	}
+	if req.IncludeAttachments != nil {
+		opts.IncludeAttachments = *req.IncludeAttachments
+	}
 	stamp := time.Now().In(loc).Format("20060102-150405")
 	base := "memos-" + safeName(label) + "-" + stamp
+
+	if opts.IncludeAttachments {
+		return s.serveBatchWithAttachments(ctx, w, req, memos, loc, opts, base, label)
+	}
 
 	if req.Merge {
 		if req.Format == "docx" {
@@ -199,4 +209,65 @@ func writeFile(w http.ResponseWriter, data []byte, contentType, filename string)
 	w.WriteHeader(http.StatusOK)
 	_, err := w.Write(data)
 	return err
+}
+
+// serveBatchWithAttachments returns a zip holding the exported document(s)
+// and the memos' attachment files:
+//
+//	merged:            the combined document and all attachments at the zip root
+//	one file per memo: one folder per memo with its document and its attachments
+//
+// Links to those attachments in Markdown (and listed attachments in Word)
+// point at the sibling files by relative name.
+func (s *Service) serveBatchWithAttachments(ctx context.Context, w http.ResponseWriter, req batchRequest, memos []*store.Memo, loc *time.Location, opts exportOptions, base, label string) error {
+	var docs []zipDoc
+	if req.Merge {
+		var atts []*zipAttachment
+		for _, memo := range memos {
+			atts = append(atts, s.memoAttachments(ctx, memo)...)
+		}
+		docName := base + "." + req.Format
+		used := map[string]bool{}
+		reserveName(used, docName)
+		nameAttachments(used, atts)
+		opts.links = linksFor(atts)
+		var data []byte
+		if req.Format == "docx" {
+			var err error
+			if data, err = s.renderDocx(ctx, "Memos · "+label, memos, loc, opts); err != nil {
+				return err
+			}
+		} else {
+			parts := make([]string, 0, len(memos))
+			for _, memo := range memos {
+				parts = append(parts, s.memoMarkdown(ctx, memo, loc, opts))
+			}
+			data = []byte(strings.Join(parts, "\n---\n\n"))
+		}
+		docs = append(docs, zipDoc{name: docName, data: data, atts: atts})
+		return s.writeExportZip(w, docs, base+".zip")
+	}
+
+	usedFolders := map[string]bool{}
+	for _, memo := range memos {
+		folder := uniqueNameFold(usedFolders, "memo-"+time.Unix(memo.CreatedTs, 0).In(loc).Format("20060102-1504")+"-"+safeName(memo.UID), "")
+		docName := folder + "." + req.Format
+		atts := s.memoAttachments(ctx, memo)
+		used := map[string]bool{}
+		reserveName(used, docName)
+		nameAttachments(used, atts)
+		memoOpts := opts
+		memoOpts.links = linksFor(atts)
+		var data []byte
+		if req.Format == "docx" {
+			var err error
+			if data, err = s.renderDocx(ctx, "", []*store.Memo{memo}, loc, memoOpts); err != nil {
+				return err
+			}
+		} else {
+			data = []byte(s.memoMarkdown(ctx, memo, loc, memoOpts))
+		}
+		docs = append(docs, zipDoc{dir: folder + "/", name: docName, data: data, mod: time.Unix(memo.UpdatedTs, 0), atts: atts})
+	}
+	return s.writeExportZip(w, docs, base+".zip")
 }

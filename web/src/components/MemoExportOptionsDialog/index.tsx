@@ -11,9 +11,9 @@ export interface MemoExportOptionsDialogProps {
 }
 
 /**
- * Small confirmation shown before a Word/Markdown export: two independent
- * checkboxes for the created/updated time and the PRIVATE/PROTECTED/PUBLIC
- * label. The last choice is remembered in localStorage.
+ * Small confirmation shown before a Word/Markdown export: three independent
+ * checkboxes for the created/updated time, the PRIVATE/PROTECTED/PUBLIC
+ * label, and whether to pack the memos' attachments into a zip. The last choice is remembered in localStorage.
  */
 const MemoExportOptionsDialog = ({ open, onOpenChange, onConfirm }: MemoExportOptionsDialogProps) => {
   const t = useTranslate();
@@ -57,6 +57,15 @@ const MemoExportOptionsDialog = ({ open, onOpenChange, onConfirm }: MemoExportOp
                 onCheckedChange={(checked) => setOptions((current) => ({ ...current, includeVisibility: checked === true }))}
               />
               {t("memo.export-options.include-visibility")}
+            </Field.Label>
+          </Field.Root>
+          <Field.Root>
+            <Field.Label>
+              <Checkbox
+                checked={options.includeAttachments}
+                onCheckedChange={(checked) => setOptions((current) => ({ ...current, includeAttachments: checked === true }))}
+              />
+              {t("memo.export-options.include-attachments")}
             </Field.Label>
           </Field.Root>
         </div>

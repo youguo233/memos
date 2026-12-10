@@ -236,3 +236,12 @@ func TestExportOptionsFromQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestExportOptionsIncludeAttachmentsDefault(t *testing.T) {
+	for query, want := range map[string]bool{"": false, "includeAttachments=true": true, "includeAttachments=1": true, "includeAttachments=false": false, "includeAttachments=garbage": false} {
+		q, _ := url.ParseQuery(query)
+		if got := exportOptionsFromQuery(q).IncludeAttachments; got != want {
+			t.Errorf("%q: IncludeAttachments = %v, want %v", query, got, want)
+		}
+	}
+}
