@@ -2,12 +2,10 @@ import { create } from "@bufbuild/protobuf";
 import { Button, Checkbox, Select } from "@usememos/ui";
 import { isEqual } from "lodash-es";
 import { useEffect, useMemo, useState } from "react";
-import { identityProviderServiceClient } from "@/connect";
 import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import useDialog from "@/hooks/useDialog";
 import { toast } from "@/lib/toast";
-import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import {
   InstanceAccessMode,
   InstanceSetting_AccessSetting,
@@ -33,7 +31,6 @@ const InstanceSection = () => {
   const { accessSetting: originalAccessSetting, generalSetting: originalGeneralSetting, profile } = useInstance();
   const [instanceAccessSetting, setInstanceAccessSetting] = useState<InstanceSetting_AccessSetting>(originalAccessSetting);
   const [instanceGeneralSetting, setInstanceGeneralSetting] = useState<InstanceSetting_GeneralSetting>(originalGeneralSetting);
-  const [identityProviderList, setIdentityProviderList] = useState<IdentityProvider[]>([]);
   const managedGeneral = useManagedResource(buildInstanceSettingName(InstanceSetting_Key.GENERAL));
   const managedAccess = useManagedResource(buildInstanceSettingName(InstanceSetting_Key.ACCESS));
   const generalLocked = (field: string) => isFieldManaged(managedGeneral, `generalSetting.${field}`);
@@ -49,15 +46,6 @@ const InstanceSection = () => {
   useEffect(() => {
     setInstanceGeneralSetting(originalGeneralSetting);
   }, [originalGeneralSetting]);
-
-  const fetchIdentityProviderList = async () => {
-    const { identityProviders } = await identityProviderServiceClient.listIdentityProviders({});
-    setIdentityProviderList(identityProviders);
-  };
-
-  useEffect(() => {
-    fetchIdentityProviderList();
-  }, []);
 
   const weekStartDayOptions = useMemo(
     () => [
@@ -198,11 +186,7 @@ const InstanceSection = () => {
             description={t("setting.instance.disallow-password-auth-description")}
           >
             <Checkbox
-              disabled={
-                profile.demo ||
-                generalLocked("disallowPasswordAuth") ||
-                (identityProviderList.length === 0 && !instanceGeneralSetting.disallowPasswordAuth)
-              }
+              disabled={profile.demo || generalLocked("disallowPasswordAuth")}
               checked={instanceGeneralSetting.disallowPasswordAuth}
               onCheckedChange={(checked) => updatePartialSetting({ disallowPasswordAuth: checked })}
             />

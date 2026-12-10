@@ -7,6 +7,7 @@ import PasskeySignInButton from "@/components/PasskeySignInButton";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useIdentityProviderList } from "@/hooks/useIdentityProviderQueries";
+import { passkeySupported } from "@/lib/passkey";
 import { ROUTES } from "@/router/routes";
 import { AUTH_REDIRECT_PARAM, appendSearchParams, getSafeRedirectPath } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
@@ -22,8 +23,13 @@ const SignIn = () => {
   const passwordAuthAllowed = !instanceGeneralSetting.disallowPasswordAuth;
   const hasIdentityProviders = identityProviderList.length > 0;
 
+  // Passkeys are an alternative sign-in method, so password sign-in being off with no
+  // identity provider is not a dead end when the browser supports passkeys.
+  const passkeyAvailable = passkeySupported();
+  const passwordOffWithoutProvider = !passwordAuthAllowed && !hasIdentityProviders;
+
   // Shared by the subtitle and the body branch so they can't disagree.
-  const showAuthOptions = identityProvidersLoading || passwordAuthAllowed || hasIdentityProviders;
+  const showAuthOptions = identityProvidersLoading || passwordAuthAllowed || hasIdentityProviders || passkeyAvailable;
 
   return (
     <AuthPageLayout title={t("common.sign-in")} subtitle={showAuthOptions ? t("auth.welcome-back") : undefined}>
@@ -53,6 +59,7 @@ const SignIn = () => {
           <div className="mt-3">
             <PasskeySignInButton redirectPath={redirectTarget} />
           </div>
+          {passwordOffWithoutProvider && !identityProvidersLoading && <AdminSignInLink />}
           {passwordAuthAllowed && !instanceGeneralSetting.disallowUserRegistration && (
             <AuthLinkPrompt prompt={t("auth.sign-up-tip")} to={signUpPath} label={t("common.sign-up")} />
           )}
@@ -63,14 +70,7 @@ const SignIn = () => {
           title={t("auth.signin-unavailable-title")}
           description={t("auth.signin-unavailable-description")}
         >
-          <Link
-            to={ROUTES.AUTH_ADMIN}
-            className="mt-3 inline-flex items-center gap-1 mu-body text-mu-accent hover:underline"
-            viewTransition
-          >
-            {t("auth.admin-sign-in")}
-            <ArrowRightIcon className="mu-icon-sm rtl:rotate-180" />
-          </Link>
+          <AdminSignInLink />
         </AuthEmptyState>
       )}
     </AuthPageLayout>
@@ -78,3 +78,16 @@ const SignIn = () => {
 };
 
 export default SignIn;
+
+// Password sign-in for administrators stays available at /auth/admin even when password sign-in is off.
+const AdminSignInLink = () => {
+  const t = useTranslate();
+  return (
+    <div className="mt-3 text-center">
+      <Link to={ROUTES.AUTH_ADMIN} className="inline-flex items-center gap-1 mu-body text-mu-accent hover:underline" viewTransition>
+        {t("auth.admin-sign-in")}
+        <ArrowRightIcon className="mu-icon-sm rtl:rotate-180" />
+      </Link>
+    </div>
+  );
+};

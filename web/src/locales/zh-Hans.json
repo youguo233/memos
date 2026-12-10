@@ -964,7 +964,7 @@
       "disallow-change-nickname": "禁止修改用户昵称",
       "disallow-change-username-description": "阻止用户修改登录用户名。",
       "disallow-change-username": "禁止修改用户名",
-      "disallow-password-auth-description": "要求用户通过身份提供商登录，而不是使用密码登录。",
+      "disallow-password-auth-description": "开启后，普通用户不能再用密码登录，可改用通行密钥或身份提供商登录。管理员仍可在管理员登录页使用密码登录。",
       "disallow-password-auth": "禁用密码登录",
       "disallow-user-registration-description": "阻止新用户从注册页面创建账号。",
       "disallow-user-registration": "禁用用户注册",

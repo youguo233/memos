@@ -121,7 +121,7 @@ func ComputePlan(ctx context.Context, desired *Desired, reader Reader) (*Plan, e
 		p.removed[removed.Resource] = removed
 	}
 
-	steps := []func() error{p.planIdentityProviders, p.planInstanceSettings, p.planUsers, p.planLinkedIdentities, p.planUndeclared, p.checkAuthentication}
+	steps := []func() error{p.planIdentityProviders, p.planInstanceSettings, p.planUsers, p.planLinkedIdentities, p.planUndeclared}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return nil, err
@@ -146,11 +146,7 @@ type planner struct {
 	// The stored users the configuration declares, by username.
 	declaredUsers map[string]*store.User
 
-	// What the authentication invariant needs about the planned end state.
-	providersAfter    map[string]bool
-	providerDestroyed bool
-	generalAfter      *storepb.InstanceGeneralSetting
-	generalPlanned    bool
+	providersAfter map[string]bool
 }
 
 func (p *planner) fail(resource string, format string, args ...any) {
@@ -271,10 +267,6 @@ func (p *planner) planInstanceSettings() error {
 			References:    settingReferences(declared),
 		}
 		p.declared(rankInstanceSetting, declared.Name, KindInstanceSetting, actual != nil, changes, entry, op)
-		if desiredStore.Key == storepb.InstanceSettingKey_GENERAL {
-			p.generalAfter = desiredStore.GetGeneralSetting()
-			p.generalPlanned = true
-		}
 	}
 	return nil
 }
@@ -614,10 +606,6 @@ func (p *planner) planUndeclared() error {
 		case kind == KindInstanceSetting:
 			change.Action = apipb.ResourceChange_RESET
 			op.settingKey = storepb.InstanceSettingKey(storepb.InstanceSettingKey_value[id])
-			if id == storepb.InstanceSettingKey_GENERAL.String() {
-				p.generalAfter = &storepb.InstanceGeneralSetting{}
-				p.generalPlanned = true
-			}
 		case kind == KindLinkedIdentity:
 			user, link, err := p.storedLinkedIdentity(name)
 			if err != nil {
@@ -641,33 +629,8 @@ func (p *planner) planUndeclared() error {
 			rank = rankIdentityProviderDestroy
 			op.providerID = p.providersByUID[id].GetId()
 			delete(p.providersAfter, id)
-			p.providerDestroyed = true
 		}
 		p.changes = append(p.changes, rankedChange{rank: rank, change: change, op: op})
-	}
-	return nil
-}
-
-// checkAuthentication fails a plan that ends with password sign-in disabled
-// for regular users and no identity provider, when the plan itself touches
-// either. An unrelated plan only warns about a stored state already like that.
-func (p *planner) checkAuthentication() error {
-	general := p.generalAfter
-	if !p.generalPlanned {
-		stored, err := p.reader.GetUncachedInstanceSetting(p.ctx, &store.FindInstanceSetting{Name: storepb.InstanceSettingKey_GENERAL.String()})
-		if err != nil {
-			return errors.Wrap(err, "failed to read GENERAL")
-		}
-		general = stored.GetGeneralSetting()
-	}
-	if !general.GetDisallowPasswordAuth() || len(p.providersAfter) > 0 {
-		return nil
-	}
-	const problem = "password sign-in is disabled for regular users and no identity provider would remain"
-	if p.generalPlanned || p.providerDestroyed {
-		p.message.Errors = append(p.message.Errors, problem)
-	} else {
-		p.message.Warnings = append(p.message.Warnings, "the stored configuration already has "+problem+"; administrators can still sign in with a password")
 	}
 	return nil
 }

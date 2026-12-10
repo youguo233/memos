@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 
-	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -200,9 +199,6 @@ func (s *APIService) DeleteIdentityProvider(ctx context.Context, request *apipb.
 	}
 
 	if err := s.Store.DeleteIdentityProviderSafely(ctx, &store.DeleteIdentityProvider{ID: identityProvider.Id}); err != nil {
-		if errors.Is(err, store.ErrUnsafeAuthenticationConfiguration) {
-			return nil, status.Error(codes.FailedPrecondition, err.Error())
-		}
 		return nil, status.Errorf(codes.Internal, "failed to delete identity provider, error: %+v", err)
 	}
 	return &emptypb.Empty{}, nil

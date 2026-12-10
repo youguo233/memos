@@ -293,9 +293,6 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 		instanceSetting, err = s.Store.UpsertInstanceSetting(ctx, updateSetting)
 	}
 	if err != nil {
-		if errors.Is(err, store.ErrUnsafeAuthenticationConfiguration) {
-			return nil, status.Error(codes.FailedPrecondition, err.Error())
-		}
 		if errors.Is(err, store.ErrInvalidUsageLimits) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}

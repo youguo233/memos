@@ -22,8 +22,9 @@ func TestAuthenticationConfigurationMutation(t *testing.T) {
 			DisallowPasswordAuth: true,
 		}},
 	}
+	// Password sign-in may be disabled without an identity provider: passkeys remain an alternative.
 	_, err := ts.UpsertInstanceGeneralSettingSafely(ctx, general)
-	require.ErrorIs(t, err, store.ErrUnsafeAuthenticationConfiguration)
+	require.NoError(t, err)
 
 	provider, err := ts.CreateIdentityProvider(ctx, createTestOAuth2IDP("Primary", "primary-sso"))
 	require.NoError(t, err)
@@ -31,5 +32,9 @@ func TestAuthenticationConfigurationMutation(t *testing.T) {
 	require.NoError(t, err)
 
 	err = ts.DeleteIdentityProviderSafely(ctx, &store.DeleteIdentityProvider{ID: provider.Id})
-	require.ErrorIs(t, err, store.ErrUnsafeAuthenticationConfiguration)
+	require.NoError(t, err)
+
+	stored, err := ts.GetInstanceGeneralSetting(ctx)
+	require.NoError(t, err)
+	require.True(t, stored.GetDisallowPasswordAuth())
 }

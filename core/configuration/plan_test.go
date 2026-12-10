@@ -413,13 +413,15 @@ func TestPlanUsers(t *testing.T) {
 	require.Equal(t, "created without a password; signs in through its linked identity", ssoAdmin.Message)
 }
 
-func TestPlanAuthenticationInvariant(t *testing.T) {
+func TestPlanAuthenticationWithoutIdentityProvider(t *testing.T) {
+	// Password sign-in may be disabled without an identity provider, since passkeys are an alternative.
 	disallow := `{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":true}}]}`
 	reader := newFakeReader()
-	require.Contains(t, strings.Join(planFor(t, loadDesired(t, map[string]string{"g.json": disallow}), reader).Message.Errors, ""), "no identity provider would remain")
+	plan := planFor(t, loadDesired(t, map[string]string{"g.json": disallow}), reader)
+	require.True(t, plan.Valid(), plan.Message.Errors)
 
 	require.True(t, planFor(t, loadDesired(t, map[string]string{"g.json": disallow, "idp.json": `{"identityProviders":[` + validIDP + `]}`}), reader).Valid(),
-		"a declared provider satisfies it")
+		"a declared provider is fine too")
 
 	reader.settings[storepb.InstanceSettingKey_GENERAL] = &storepb.InstanceSetting{Key: storepb.InstanceSettingKey_GENERAL, Value: &storepb.InstanceSetting_GeneralSetting{
 		GeneralSetting: &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true},
@@ -427,13 +429,7 @@ func TestPlanAuthenticationInvariant(t *testing.T) {
 	reader.providers = []*storepb.IdentityProvider{{Id: 1, Uid: "last"}}
 	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{{Name: "identity-providers/last", Kind: "IdentityProvider"}}}
 	destroyLast := planFor(t, loadDesired(t, map[string]string{"r.json": `{"removed":[{"resource":"identity-providers/last","destroy":true}]}`}), reader)
-	require.Contains(t, strings.Join(destroyLast.Message.Errors, ""), "no identity provider would remain")
-
-	reader.providers = nil
-	reader.state = &storepb.InstanceConfigurationState{}
-	unrelated := planFor(t, loadDesired(t, map[string]string{"a.json": `{"instanceSettings":[{"name":"instance/settings/ACCESS","accessSetting":{"accessMode":"INSTANCE_ACCESS_MODE_PRIVATE"}}]}`}), reader)
-	require.True(t, unrelated.Valid(), "an unrelated plan does not fail on an existing condition")
-	require.Contains(t, strings.Join(unrelated.Message.Warnings, ""), "already has")
+	require.True(t, destroyLast.Valid(), destroyLast.Message.Errors)
 }
 
 func TestPlanUsageLimitsResolveUsers(t *testing.T) {

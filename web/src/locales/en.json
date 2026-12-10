@@ -693,7 +693,7 @@
       "disallow-change-nickname": "Disallow changing nickname",
       "disallow-change-username-description": "Prevent users from changing their login username.",
       "disallow-change-username": "Disallow changing username",
-      "disallow-password-auth-description": "Require users to sign in through an identity provider instead of password login.",
+      "disallow-password-auth-description": "When turned on, regular users can no longer sign in with a password and can use a passkey or an identity provider instead. Administrators can still sign in with a password on the administrator sign-in page.",
       "disallow-password-auth": "Disallow password auth",
       "disallow-user-registration-description": "Prevent new users from creating accounts from the sign-up page.",
       "disallow-user-registration": "Disallow user registration",

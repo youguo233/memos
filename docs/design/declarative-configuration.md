@@ -289,8 +289,7 @@ The resource is managed whole: an omitted field is applied as its protobuf defau
 store, so it is compared like any other field, and the plan prints it as `(sensitive)`.
 
 Destroy deletes the provider. Linked identities keep their `provider` value; sign-in through that provider stops until a provider with the
-same name exists again, at which point the links work unchanged. The authentication invariant (below) is checked before a destroy is
-planned.
+same name exists again, at which point the links work unchanged.
 
 ### InstanceSetting
 
@@ -502,9 +501,8 @@ Validation runs in three layers, and the first two are the same code the API use
    does not re-check a storage it leaves unchanged, so a storage stored before a rule existed does not block editing the others; a
    declared file has no such exemption, since it states the whole value. An OAuth2 provider needs a client ID, absolute HTTP(S)
    endpoints, and an identifier mapping; a client secret and scopes stay optional because public clients have neither.
-3. Cross-resource: rules that hold over the whole desired state. The authentication invariant: when the effective `GENERAL` setting
-   disables password sign-in for regular users, at least one identity provider must exist after apply. It is checked against the planned
-   end state, so a plan that both deletes the last provider and leaves password sign-in disabled fails before anything is written. And a
+3. Cross-resource: rules that hold over the whole desired state. Password sign-in may be disabled without an identity provider, because
+   users can sign in with a passkey instead and administrators keep password sign-in, so this is not an error. A
    linked identity's provider must exist after apply, and its subject must not be linked to another user.
 
 `memos config validate` runs layer 1 and 2 without a database. `memos config plan` runs all three. Without a database, the users a
@@ -759,8 +757,7 @@ from a job.
 - Decoding: every kind; unknown, deprecated, output-only, and numeric-enum fields; substitution success, missing reference, embedded
   reference, escape; duplicate names across files; oversized file; symlink; missing directory.
 - Plan: each action for each kind; adoption diff; drift marking; missing-without-`removed` error; `preventDestroy`; `ignoreChanges`
-  excluded from diff and guard; `writeOnlyVersion` bump resends and no bump does not; ordering; authentication invariant over the end
-  state; determinism (same inputs, byte-identical plan).
+  excluded from diff and guard; `writeOnlyVersion` bump resends and no bump does not; ordering; determinism (same inputs, byte-identical plan).
 - Apply: idempotence (second apply is empty); atomic failure leaves rows and state record untouched; serial compare-and-set under two
   concurrent applies on every driver; cache reset; startup sequence and startup failure on an invalid plan.
 - Guard: every guarded RPC refuses a managed-field change and accepts an unmanaged-field change, with the `ErrorInfo` detail; write-only

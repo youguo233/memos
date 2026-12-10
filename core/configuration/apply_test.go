@@ -107,14 +107,15 @@ func TestApplyInvalidPlanWritesNothing(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
 	desired := loadDesired(t, map[string]string{
-		"general.json": `{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":true}}]}`,
+		"general.json": `{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"customProfile":{"title":"Company"}}}],
+			"users":[{"name":"users/nobody","username":"nobody","role":"USER"}]}`,
 	})
 	plan, state := applyFor(t, desired, s)
-	require.False(t, plan.Valid())
+	require.False(t, plan.Valid(), "a new user without a password or linked identity is an error")
 	require.Nil(t, state)
 	general, err := s.GetInstanceGeneralSetting(ctx)
 	require.NoError(t, err)
-	require.False(t, general.DisallowPasswordAuth)
+	require.NotEqual(t, "Company", general.GetCustomProfile().GetTitle())
 	record, err := s.GetConfigurationState(ctx)
 	require.NoError(t, err)
 	require.Zero(t, record.Serial)
