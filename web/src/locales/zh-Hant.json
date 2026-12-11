@@ -412,6 +412,14 @@
     "count-memos-updated-in-date": "{{count}} 條{{memos}}更新於 {{date}}",
     "delete-confirm": "您確定要刪除此備忘錄嗎？",
     "delete-confirm-description": "此操作無法恢復。附件、連結和引用將一併被移除。",
+    "batch-export": {
+      "select": "多選操作",
+      "delete-confirm": "確定要刪除選中的 {{count}} 條備忘錄嗎？",
+      "delete-skip": "其中 {{count}} 條你沒有權限刪除，將予以保留。",
+      "delete-none-allowed": "你沒有權限刪除選中的備忘錄。",
+      "deleted": "已刪除 {{count}} 條備忘錄",
+      "delete-failed": "{{failed}} 條備忘錄刪除失敗（已刪除 {{deleted}} 條）。"
+    },
     "direction": "排序",
     "filters": {
       "has-attachments": "有附件",

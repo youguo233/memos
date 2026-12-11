@@ -7,6 +7,7 @@ import { isSearchFilter, useMemoFilterContext } from "@/contexts/MemoFilterConte
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import { useNewMemo } from "@/contexts/NewMemoContext";
 import { useView } from "@/contexts/ViewContext";
+import useCurrentUser from "@/hooks/useCurrentUser";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { hoistMemoToFront } from "@/hooks/useMemoSorting";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { canManageMemo } from "@/utils/user";
 import ColumnGrid, { ColumnGridUntrappedProvider, columnCountForWidth, GRID_GAP } from "../ColumnGrid";
 import MemoFilters from "../MemoFilters";
 import { MEMO_CARD_BASE_CLASSES } from "../MemoView/constants";
@@ -135,6 +137,7 @@ function useAutoFetchWhenNotScrollable({
 const PagedMemoList = (props: Props) => {
   const t = useTranslate();
   const { isUserSettingsInitialized } = useAuth();
+  const currentUser = useCurrentUser();
   const { filters, memoView, removeFilter, setFilters, setMemoView } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
   const { maxColumns, compactMode } = useView();
@@ -247,8 +250,11 @@ const PagedMemoList = (props: Props) => {
   const hasFilters = filters.length > 0 || memoView !== undefined;
   const showFilterRow = hasFilters || selecting;
   useEffect(() => {
-    memoSelection.setVisible(displayMemoList.map((memo) => memo.name));
-  }, [displayMemoList]);
+    memoSelection.setVisible(
+      displayMemoList.map((memo) => memo.name),
+      displayMemoList.filter((memo) => canManageMemo(memo, currentUser)).map((memo) => memo.name),
+    );
+  }, [displayMemoList, currentUser]);
   useEffect(() => () => memoSelection.exit(), []);
   const isEmpty = !isDisplayPending && !isError && !isFetchingNextPage && !hasNextPage && displayMemoList.length === 0;
   const clearFilters = () => {

@@ -456,7 +456,7 @@
       "docx-zip": "Word，每条一个文件 (.zip)",
       "md-merged": "Markdown，合并为一个文件 (.md)",
       "docx-merged": "Word，合并为一个文件 (.docx)",
-      "select": "多选导出…",
+      "select": "多选操作",
       "selected-count": "已选 {{count}} 条",
       "select-all": "全选",
       "select-none": "取消全选",
@@ -464,7 +464,12 @@
       "failed": "导出备忘录失败。",
       "select-memo": "选择要导出的备忘录",
       "selected": "已选",
-      "select-this": "选择"
+      "select-this": "选择",
+      "delete-confirm": "确定要删除选中的 {{count}} 条备忘录吗？",
+      "delete-skip": "其中 {{count}} 条你没有权限删除，将予以保留。",
+      "delete-none-allowed": "你没有权限删除选中的备忘录。",
+      "deleted": "已删除 {{count}} 条备忘录",
+      "delete-failed": "{{failed}} 条备忘录删除失败（已删除 {{deleted}} 条）。"
     },
     "export-options": {
       "title": "导出选项",

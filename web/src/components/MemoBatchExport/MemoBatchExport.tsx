@@ -1,13 +1,15 @@
 import { Button, Menu, Tooltip } from "@usememos/ui";
-import { CheckSquareIcon, DownloadIcon, FileArchiveIcon, FileDownIcon, XIcon } from "lucide-react";
+import { CheckSquareIcon, DownloadIcon, FileArchiveIcon, FileDownIcon, TrashIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import MemoExportOptionsDialog from "@/components/MemoExportOptionsDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDeleteMemo } from "@/hooks/useMemoQueries";
 import { getErrorMessage } from "@/lib/error";
 import { type BatchExportFormat, exportMemosBatch } from "@/lib/memo-docx";
 import type { MemoExportOptions } from "@/lib/memo-export-options";
 import { memoSelection, useMemoSelection } from "@/lib/memo-selection";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, toast } from "@/lib/toast";
 import { useTranslate } from "@/utils/i18n";
 
 type Choice = { format: BatchExportFormat; merge: boolean; label: string; icon: typeof FileDownIcon };
@@ -95,11 +97,72 @@ export const MemoBatchExportButton = ({ tag }: { tag?: string }) => {
   );
 };
 
-/** Shown above the list while multi-select is on: count, select all, export, cancel. */
+/**
+ * Batch delete for the selected memos. Only memos the current user may delete
+ * are removed; any others in the selection are named in the confirmation and
+ * skipped. The confirmation states how many memos will be deleted.
+ */
+function useBatchDelete() {
+  const t = useTranslate();
+  const { mutateAsync: deleteMemo } = useDeleteMemo();
+  const selected = useMemoSelection((s) => s.selected);
+  const deletable = useMemoSelection((s) => s.deletable);
+  const [targets, setTargets] = useState<string[] | null>(null);
+  const skipped = targets ? selected.size - targets.filter((name) => selected.has(name)).length : 0;
+
+  const open = () => {
+    const allowed = [...selected].filter((name) => deletable.has(name));
+    if (allowed.length === 0) {
+      showErrorToast(t("memo.batch-export.delete-none-allowed"));
+      return;
+    }
+    setTargets(allowed);
+  };
+
+  const confirm = async () => {
+    if (!targets) return;
+    const names = targets.filter((name) => selected.has(name));
+    const results = await Promise.allSettled(names.map((name) => deleteMemo(name)));
+    const deleted = names.filter((_, i) => results[i].status === "fulfilled");
+    const failed = results.length - deleted.length;
+    if (deleted.length > 0) memoSelection.deselect(deleted);
+    if (failed > 0) {
+      const firstError = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+      const reason = firstError ? getErrorMessage(firstError.reason, "") : "";
+      showErrorToast([t("memo.batch-export.delete-failed", { failed, deleted: deleted.length }), reason].filter(Boolean).join(" "));
+      // Keep the dialog open so the user can retry the memos that are still selected.
+      throw firstError?.reason ?? new Error("batch delete failed");
+    }
+    toast.add({ title: t("memo.batch-export.deleted", { count: deleted.length }), type: "success" });
+    if (memoSelection.selectedCount() === 0) memoSelection.exit();
+  };
+
+  const dialog = (
+    <ConfirmDialog
+      open={targets !== null}
+      onOpenChange={(o) => !o && setTargets(null)}
+      title={t("memo.batch-export.delete-confirm", { count: targets?.length ?? 0 })}
+      description={
+        <>
+          {t("memo.delete-confirm-description")}
+          {skipped > 0 && <> {t("memo.batch-export.delete-skip", { count: skipped })}</>}
+        </>
+      }
+      confirmLabel={t("common.delete")}
+      cancelLabel={t("common.cancel")}
+      onConfirm={confirm}
+      confirmVariant="danger"
+    />
+  );
+  return { open, dialog };
+}
+
+/** Shown above the list while multi-select is on: count, select all, delete, export, cancel. */
 export const MemoSelectionBar = () => {
   const t = useTranslate();
   const choices = useChoices();
   const { busy, request, dialog } = useRunExport();
+  const batchDelete = useBatchDelete();
   const selected = useMemoSelection((s) => s.selected);
   const visibleCount = useMemoSelection((s) => s.visible.length);
   const allSelected = visibleCount > 0 && selected.size >= visibleCount;
@@ -108,6 +171,9 @@ export const MemoSelectionBar = () => {
       <span className="me-auto tabular-nums">{t("memo.batch-export.selected-count", { count: selected.size })}</span>
       <Button variant="ghost" size="sm" onClick={() => (allSelected ? memoSelection.clear() : memoSelection.selectAll())}>
         {allSelected ? t("memo.batch-export.select-none") : t("memo.batch-export.select-all")}
+      </Button>
+      <Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={batchDelete.open} icon={<TrashIcon />}>
+        {t("common.delete")}
       </Button>
       <Menu.Root modal={false} size="sm">
         <Menu.Trigger render={<Button variant="ghost" size="sm" disabled={busy || selected.size === 0} icon={<DownloadIcon />} />}>
@@ -127,6 +193,7 @@ export const MemoSelectionBar = () => {
       </Menu.Root>
       <Button variant="ghost" size="sm" onClick={() => memoSelection.exit()} aria-label={t("common.cancel")} icon={<XIcon />} />
       {dialog}
+      {batchDelete.dialog}
     </div>
   );
 };

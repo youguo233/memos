@@ -527,7 +527,7 @@
       "docx-zip": "Word, one file each (.zip)",
       "md-merged": "Markdown, one merged file (.md)",
       "docx-merged": "Word, one merged file (.docx)",
-      "select": "Select memos to export…",
+      "select": "Select memos…",
       "selected-count": "{{count}} selected",
       "select-all": "Select all",
       "select-none": "Deselect all",
@@ -535,7 +535,12 @@
       "failed": "Failed to export memos.",
       "select-memo": "Select memo for export",
       "selected": "Selected",
-      "select-this": "Select"
+      "select-this": "Select",
+      "delete-confirm": "Delete the {{count}} selected memos?",
+      "delete-skip": "{{count}} selected memos you cannot delete will be kept.",
+      "delete-none-allowed": "You don't have permission to delete the selected memos.",
+      "deleted": "Deleted {{count}} memos",
+      "delete-failed": "Failed to delete {{failed}} memos ({{deleted}} deleted)."
     },
     "export-options": {
       "title": "Export options",
