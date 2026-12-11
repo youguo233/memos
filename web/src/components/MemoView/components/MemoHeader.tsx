@@ -17,6 +17,7 @@ import { ReactionSelector } from "../../MemoReactionListView";
 import UserAvatar from "../../UserAvatar";
 import VisibilityIcon from "../../VisibilityIcon";
 import { MEMO_TIME_CONTROL_CLASSES } from "../constants";
+import { useMemoHandlers } from "../hooks";
 import { useMemoViewContext, useMemoViewDerived } from "../MemoViewContext";
 import { createMemoNavigationState, isMemoDetailPath } from "../navigation";
 import type { MemoHeaderProps } from "../types";
@@ -35,6 +36,23 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
   const { newMemoName } = useNewMemo();
   const { doubleClickAction } = useDevicePreferences();
   const visibilityOption = getVisibilityOption(memo.visibility);
+  // The body answers double-clicks on its content; the header's empty space answers them the same
+  // way. Only the blank parts count: the leading group beside the time and the row itself. The
+  // time, creator and Space badge keep their own behavior, and the trailing actions keep theirs.
+  const { handleMemoContentDoubleClick } = useMemoHandlers({
+    readonly,
+    memoName: memo.name,
+    parentPage,
+    openEditor,
+    openPreview: noopPreview,
+  });
+  const handleHeaderBlankDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const isBlank = target === event.currentTarget || target.getAttribute("data-slot") === "memo-header-leading";
+    if (!isBlank) return;
+    handleMemoContentDoubleClick(event);
+  };
 
   const timeValue = isArchived ? (
     memoDisplayTime?.toLocaleString(i18n.language)
@@ -71,8 +89,8 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
   return (
     // A fixed 24px row, the height of its action squares, so the card's top edge never
     // moves with what the header happens to show.
-    <div className="flex h-6 w-full items-center justify-between gap-2">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div className="flex h-6 w-full items-center justify-between gap-2" onDoubleClick={handleHeaderBlankDoubleClick}>
+      <div data-slot="memo-header-leading" className="flex min-w-0 flex-1 items-center gap-2">
         {/* The time stays visible while the creator and Space badge can shrink and truncate. */}
         <div data-slot="memo-header-meta" className="flex min-w-0 items-center gap-1.5 overflow-hidden">
           {showsCreator && creator && <CreatorDisplay creator={creator} />}
@@ -158,6 +176,8 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
     </div>
   );
 };
+
+const noopPreview = () => {};
 
 const NewBadge = () => {
   const t = useTranslate();

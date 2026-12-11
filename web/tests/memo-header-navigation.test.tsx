@@ -244,4 +244,145 @@ describe("MemoHeader navigation", () => {
       expect(screen.queryByRole("link", { name: "common.open" })).not.toBeInTheDocument();
     });
   });
+
+  describe("double-clicking the blank space beside the time", () => {
+    const renderHeader = (path = "/", { selecting = false } = {}) =>
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <article data-selecting={selecting || undefined}>
+            <MemoHeader />
+          </article>
+          <LocationProbe />
+        </MemoryRouter>,
+      );
+    const leading = (container: HTMLElement) => container.querySelector('[data-slot="memo-header-leading"]') as HTMLElement;
+    const row = (container: HTMLElement) => leading(container).parentElement as HTMLElement;
+
+    it("does nothing while double-click is off", () => {
+      const { container } = renderHeader();
+      fireEvent.doubleClick(leading(container));
+      fireEvent.doubleClick(row(container));
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+    });
+
+    it.each(["leading", "row"] as const)("opens the memo page with the list as origin when set to open (%s)", (where) => {
+      state.doubleClickAction = "open";
+      const { container } = renderHeader("/explore?filter=tagSearch%3Awork");
+      fireEvent.doubleClick(where === "leading" ? leading(container) : row(container));
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+    });
+
+    it("opens a read-only memo's page too when set to open", () => {
+      state.doubleClickAction = "open";
+      state.readonly = true;
+      const { container } = renderHeader();
+      fireEvent.doubleClick(leading(container));
+      expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+    });
+
+    it("stays put on the memo's own page when set to open", () => {
+      state.doubleClickAction = "open";
+      const { container } = renderHeader("/memos/123");
+      fireEvent.doubleClick(leading(container));
+      expect(screen.getByTestId("location")).toHaveTextContent("/memos/123|null");
+    });
+
+    it("does not leave the list while picking memos for a batch action", () => {
+      state.doubleClickAction = "open";
+      const { container } = renderHeader("/", { selecting: true });
+      fireEvent.doubleClick(leading(container));
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+    });
+
+    it("opens the editor when set to edit, but not on a read-only memo", () => {
+      state.doubleClickAction = "edit";
+      const { container, unmount } = renderHeader();
+      fireEvent.doubleClick(leading(container));
+      expect(state.openEditor).toHaveBeenCalledOnce();
+      unmount();
+
+      state.openEditor.mockReset();
+      state.readonly = true;
+      const readonlyRender = renderHeader();
+      fireEvent.doubleClick(leading(readonlyRender.container));
+      expect(state.openEditor).not.toHaveBeenCalled();
+    });
+
+    it.each(["open", "edit"] as const)("leaves the timestamp alone when set to %s", (action) => {
+      state.doubleClickAction = action;
+      renderHeader();
+      fireEvent.doubleClick(screen.getByRole("link", { name: "time" }));
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+    });
+  });
+
+  describe("header actions keep their clicks", () => {
+    const renderHeader = () => {
+      state.currentUser = { name: "users/alice" };
+      return render(
+        <MemoryRouter>
+          <MemoHeader />
+          <LocationProbe />
+        </MemoryRouter>,
+      );
+    };
+
+    it("opens the editor from the hover pencil by click when double-click opens", () => {
+      state.doubleClickAction = "open";
+      renderHeader();
+      const edit = screen.getByRole("button", { name: "common.edit" });
+      fireEvent.click(edit);
+      expect(state.openEditor).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+    });
+
+    it.each(["none", "edit"] as const)("follows the hover open link by click (double-click %s)", (action) => {
+      state.doubleClickAction = action;
+      renderHeader();
+      fireEvent.click(screen.getByRole("link", { name: "common.open" }));
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+    });
+
+    it.each(["none", "edit", "open"] as const)("does not open or edit from a double-click on the actions (double-click %s)", (action) => {
+      state.doubleClickAction = action;
+      renderHeader();
+      const hover =
+        action === "open" ? screen.getByRole("button", { name: "common.edit" }) : screen.getByRole("link", { name: "common.open" });
+      const reaction = screen.getByRole("button", { name: "add-reaction" });
+      const menu = screen.getByRole("button", { name: "memo-actions" });
+      const rail = menu.closest('[data-slot="memo-header-actions"]') as HTMLElement;
+
+      for (const target of [hover, hover.querySelector("svg") as Element, reaction, menu, rail]) {
+        fireEvent.doubleClick(target);
+      }
+      // A double-click on an action never navigates and never starts editing by itself.
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+
+      // Clicks on the actions still do what they did.
+      fireEvent.click(menu);
+      fireEvent.click(reaction);
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+      fireEvent.click(hover);
+      if (action === "open") {
+        expect(state.openEditor).toHaveBeenCalledOnce();
+        expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+      } else {
+        expect(state.openEditor).not.toHaveBeenCalled();
+        expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+      }
+    });
+
+    it.each(["none", "edit", "open"] as const)("keeps the timestamp link's click (double-click %s)", (action) => {
+      state.doubleClickAction = action;
+      renderHeader();
+      fireEvent.click(screen.getByRole("link", { name: "time" }));
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+    });
+  });
 });
