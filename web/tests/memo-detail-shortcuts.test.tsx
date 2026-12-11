@@ -10,14 +10,24 @@ import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 const state = vi.hoisted(() => ({
   getMemo: vi.fn(),
   listMemoComments: vi.fn(),
+  getSharedMemo: vi.fn(),
   openEditor: vi.fn(),
+  editMemo: vi.fn(),
   scrollIntoView: vi.fn(),
+  currentUser: { name: "users/alice" } as { name: string; role?: number } | undefined,
 }));
 vi.mock("@/connect", () => ({ memoServiceClient: state }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: { name: "users/alice" }, isInitialized: true }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ currentUser: state.currentUser, isInitialized: true }),
+}));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ isInitialized: true }) }));
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ setMemoDetail: vi.fn() }) }));
-vi.mock("@/components/MemoView", () => ({ default: ({ memo }: { memo: Memo }) => <article>{memo.content}</article> }));
+vi.mock("@/components/MemoView", () => ({
+  default: forwardRef(({ memo }: { memo: Memo }, ref) => {
+    useImperativeHandle(ref, () => ({ openEditor: state.editMemo }));
+    return <article>{memo.content}</article>;
+  }),
+}));
 vi.mock("@/components/MemoView/MemoViewContext", () => ({ computeCommentAmount: () => 0 }));
 vi.mock("@/components/MemoCommentSection", () => ({
   default: forwardRef((_props, ref) => {
@@ -33,14 +43,15 @@ vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErr
 
 const LocationProbe = () => <output data-testid="path">{useLocation().pathname}</output>;
 
-const renderDetail = async () => {
+const renderDetail = async (path = "/memos/abc") => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/memos/abc"]}>
+      <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
         <Routes>
           <Route path="/memos/:uid" element={<MemoDetail />} />
+          <Route path="/memos/shares/:token" element={<MemoDetail />} />
           <Route path="/" element={<div>home</div>} />
         </Routes>
       </MemoryRouter>
@@ -55,6 +66,7 @@ describe("memo detail shortcuts", () => {
   beforeEach(() => {
     state.getMemo.mockResolvedValue(create(MemoSchema, { name: "memos/abc", content: "Detail memo", creator: "users/alice" }));
     state.listMemoComments.mockResolvedValue({ comments: [], nextPageToken: "" });
+    state.getSharedMemo.mockResolvedValue(create(MemoSchema, { name: "memos/abc", content: "Detail memo", creator: "users/alice" }));
   });
 
   it.each(["Escape", "h"])("goes home on %s", async (key) => {
@@ -117,5 +129,86 @@ describe("memo detail shortcuts", () => {
     expect(screen.getByTestId("path")).toHaveTextContent("/memos/abc");
     expect(state.openEditor).not.toHaveBeenCalled();
     session.remove();
+  });
+
+  describe("e starts editing the memo", () => {
+    beforeEach(() => {
+      state.currentUser = { name: "users/alice" };
+      state.editMemo.mockReset();
+    });
+
+    it("opens the memo editor", async () => {
+      await renderDetail();
+      press({ key: "e" });
+      expect(state.editMemo).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("path")).toHaveTextContent("/memos/abc");
+    });
+
+    it("does nothing on a memo the viewer cannot edit", async () => {
+      state.currentUser = { name: "users/bob" };
+      await renderDetail();
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+    });
+
+    it("does nothing for a signed-out viewer", async () => {
+      state.currentUser = undefined;
+      await renderDetail();
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+    });
+
+    it("does nothing on an archived memo", async () => {
+      state.getMemo.mockResolvedValue(create(MemoSchema, { name: "memos/abc", content: "Detail memo", creator: "users/alice", state: 2 }));
+      await renderDetail();
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+    });
+
+    it("does nothing with a modifier, Shift, or during IME composition", async () => {
+      await renderDetail();
+      press({ key: "e", ctrlKey: true });
+      press({ key: "e", metaKey: true });
+      press({ key: "E", shiftKey: true });
+      press({ key: "e", isComposing: true });
+      expect(state.editMemo).not.toHaveBeenCalled();
+    });
+
+    it("ignores e typed into a field", async () => {
+      await renderDetail();
+      const input = document.createElement("textarea");
+      document.body.appendChild(input);
+      input.focus();
+      press({ key: "e" }, input);
+      expect(state.editMemo).not.toHaveBeenCalled();
+      input.remove();
+    });
+
+    it("does nothing while a dialog is open", async () => {
+      await renderDetail();
+      const dialog = document.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("data-open", "");
+      document.body.appendChild(dialog);
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+      dialog.remove();
+    });
+
+    it("does nothing while a memo or comment is being edited", async () => {
+      await renderDetail();
+      const session = document.createElement("div");
+      session.setAttribute("data-memo-editing-session", "");
+      document.body.appendChild(session);
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+      session.remove();
+    });
+
+    it("is not enabled on a share page", async () => {
+      await renderDetail("/memos/shares/tok");
+      press({ key: "e" });
+      expect(state.editMemo).not.toHaveBeenCalled();
+    });
   });
 });

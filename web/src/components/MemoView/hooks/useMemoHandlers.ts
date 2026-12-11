@@ -36,6 +36,9 @@ export const useMemoHandlers = (options: UseMemoHandlersOptions) => {
 
   const handleMemoContentDoubleClick = useCallback(
     (e: React.MouseEvent) => {
+      // The detail page (and a share page) never acts on a double-click, whatever the preference:
+      // editing there starts from E, the header pencil or the action menu.
+      if (isMemoDetailPath(location.pathname, memoName)) return;
       if (doubleClickAction === "edit") {
         if (readonly) return;
         e.preventDefault();

@@ -104,4 +104,19 @@ describe("double-clicking a memo", () => {
     fireEvent.doubleClick(screen.getByText("Some memo text"));
     expect(screen.getByTestId("location")).toHaveTextContent("/|null");
   });
+
+  it.each(["none", "edit", "open"] as const)("never edits or navigates on the memo's own page (double-click %s)", (action) => {
+    state.doubleClickAction = action;
+    renderHarness("/memos/123");
+    fireEvent.doubleClick(screen.getByText("Some memo text"));
+    expect(openEditor).not.toHaveBeenCalled();
+    expect(screen.getByTestId("location")).toHaveTextContent("/memos/123|null");
+  });
+
+  it("never edits on a share page", () => {
+    state.doubleClickAction = "edit";
+    renderHarness("/memos/shares/tok");
+    fireEvent.doubleClick(screen.getByText("Some memo text"));
+    expect(openEditor).not.toHaveBeenCalled();
+  });
 });

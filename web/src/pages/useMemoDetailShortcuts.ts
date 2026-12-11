@@ -7,16 +7,21 @@ interface MemoDetailShortcutOptions {
   onBackHome: () => void;
   /** r, while nothing is being edited. */
   onReply: () => void;
+  /** e, while nothing is being edited and the viewer may edit the memo. */
+  onEdit: () => void;
+  /** Whether the viewer may edit this memo; e does nothing otherwise. */
+  canEdit: boolean;
 }
 
 /**
- * Detail-page keys: Escape or h goes back home, r opens the comment box. None of them
+ * Detail-page keys: Escape or h goes back home, r opens the comment box, e starts editing
+ * the memo. None of them
  * fires while typing, while an IME composes, while a dialog, menu or preview is open, or
  * while a memo or comment is being edited; there Escape belongs to the editing session.
  */
-export function useMemoDetailShortcuts({ enabled, onBackHome, onReply }: MemoDetailShortcutOptions) {
-  const handlers = useRef({ onBackHome, onReply });
-  handlers.current = { onBackHome, onReply };
+export function useMemoDetailShortcuts({ enabled, onBackHome, onReply, onEdit, canEdit }: MemoDetailShortcutOptions) {
+  const handlers = useRef({ onBackHome, onReply, onEdit, canEdit });
+  handlers.current = { onBackHome, onReply, onEdit, canEdit };
 
   useEffect(() => {
     if (!enabled) return;
@@ -25,7 +30,7 @@ export function useMemoDetailShortcuts({ enabled, onBackHome, onReply }: MemoDet
       if (event.defaultPrevented || !isPlainKey(event) || event.shiftKey || isComposingKey(event)) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       const isEscape = key === "Escape";
-      if (!isEscape && key !== "h" && key !== "r") return;
+      if (!isEscape && key !== "h" && key !== "r" && key !== "e") return;
       if (hasOpenOverlay()) return;
 
       if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) {
@@ -42,6 +47,10 @@ export function useMemoDetailShortcuts({ enabled, onBackHome, onReply }: MemoDet
       if (hasEditingSession()) return;
 
       event.preventDefault();
+      if (key === "e") {
+        if (handlers.current.canEdit) handlers.current.onEdit();
+        return;
+      }
       if (key === "r") handlers.current.onReply();
       else handlers.current.onBackHome();
     };

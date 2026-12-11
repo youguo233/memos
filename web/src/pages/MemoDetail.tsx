@@ -23,6 +23,7 @@ import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { findMemoAnchorTarget } from "@/utils/markdown-manipulation";
+import { canManageMemo } from "@/utils/user";
 import { useMemoDetailShortcuts } from "./useMemoDetailShortcuts";
 
 const MemoSidebarRegistration = ({
@@ -189,13 +190,17 @@ const MemoDetail = () => {
     void commentSectionRef.current?.openEditor();
   }, [handleCommentsOpen]);
 
-  // Keyboard shortcuts: Escape or h goes back home, r opens the comment box.
+  // Keyboard shortcuts: Escape or h goes back home, r opens the comment box, e starts editing.
   const navigate = useNavigate();
   const goHome = useCallback(() => navigate(ROUTES.HOME), [navigate]);
+  // The same memos the action menu offers Edit on: the viewer's own (or an admin's), not archived.
+  const canEditMemo = !!memo && memo.state !== State.ARCHIVED && canManageMemo(memo, currentUser);
   useMemoDetailShortcuts({
     enabled: !isShareMode && !!memo,
     onBackHome: goHome,
     onReply: handleCommentCreate,
+    onEdit: handleEdit,
+    canEdit: canEditMemo,
   });
 
   // Scroll to the hash target once it's in the DOM. The effect re-runs as the memo loads (footnote

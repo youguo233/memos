@@ -7,7 +7,7 @@ import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import i18n from "@/i18n";
 import { useUserTimeZone } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
-import { getCreatorHomePath } from "@/router/routes";
+import { getCreatorHomePath, ROUTES } from "@/router/routes";
 import { Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -78,6 +78,8 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
   const spaceMetadata = showSpace && memo.space ? <MemoSpaceBadge spaceName={memo.space} /> : null;
   const showsCreator = Boolean(showCreator && creator);
   const isNew = memo.name === newMemoName;
+  const isMemoDetailPage = isMemoDetailPath(location.pathname, memo.name);
+  const isSharePage = location.pathname.toLowerCase().startsWith(`${ROUTES.SHARED_MEMO}/`);
 
   // While the card edits in place, the session's timestamp row is the header: the body
   // hands it the identity (`CreatorDisplay`) to lead with, and the time, visibility and
@@ -115,7 +117,23 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
         // one on desktop, where it sits beside the icon and pushes it off center.
         className="flex shrink-0 select-none flex-row items-center justify-end gap-1 [&_.mu-hit::after]:w-7"
       >
-        {!memo.parent && !isArchived && !isMemoDetailPath(location.pathname, memo.name) && (
+        {/* On the memo's own page a pencil takes the hover square's place, for memos the viewer can
+            edit. A share page shows none. */}
+        {isMemoDetailPage && !isSharePage && !memo.parent && !isArchived && !readonly && (
+          <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex">
+            <Tooltip.Root>
+              <Tooltip.Trigger
+                aria-label={t("common.edit")}
+                className={MEMO_HEADER_ACTION_CLASSES}
+                render={<button type="button" onClick={openEditor} />}
+              >
+                <PencilIcon />
+              </Tooltip.Trigger>
+              <Tooltip.Popup>{t("common.edit")}</Tooltip.Popup>
+            </Tooltip.Root>
+          </span>
+        )}
+        {!memo.parent && !isArchived && !isMemoDetailPage && (
           <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex">
             {/* When double-clicking opens the memo, this square edits instead, so the two do not
                 repeat each other. A memo the viewer cannot edit keeps the open link. */}

@@ -197,6 +197,7 @@ describe("MemoHeader navigation", () => {
         </MemoryRouter>,
       );
 
+    // The detail page now shows its own pencil; see "detail page hover pencil" below.
     it.each(["none", "edit"] as const)("keeps the open link when double-click is %s", (action) => {
       state.doubleClickAction = action;
       renderHeader();
@@ -234,7 +235,6 @@ describe("MemoHeader navigation", () => {
     it.each([
       ["a comment", () => (state.parent = "memos/1"), "/"],
       ["an archived memo", () => (state.isArchived = true), "/"],
-      ["the memo's own page", () => {}, "/memos/123"],
     ])("adds no hover button on %s", (_label, arrange, path) => {
       state.doubleClickAction = "open";
       arrange();
@@ -383,6 +383,62 @@ describe("MemoHeader navigation", () => {
       fireEvent.click(screen.getByRole("link", { name: "time" }));
       expect(state.openEditor).not.toHaveBeenCalled();
       expect(screen.getByTestId("location")).toHaveTextContent('/memos/123|{"from":"/explore?filter=tagSearch%3Awork"}');
+    });
+  });
+
+  describe("detail page hover pencil", () => {
+    const renderHeader = (path = "/memos/123") => {
+      state.currentUser = { name: "users/alice" };
+      return render(
+        <MemoryRouter initialEntries={[path]}>
+          <MemoHeader />
+          <LocationProbe />
+        </MemoryRouter>,
+      );
+    };
+
+    it.each(["none", "edit", "open"] as const)("shows a pencil that starts editing (double-click %s)", (action) => {
+      state.doubleClickAction = action;
+      const { container } = renderHeader();
+      const edit = screen.getByRole("button", { name: "common.edit" });
+      expect(edit.querySelector(".lucide-pencil")).toBeInTheDocument();
+      expect(edit.parentElement).toHaveClass("sm:hidden", "sm:group-hover:flex", "sm:group-focus-within:flex");
+      const rail = container.querySelector('[data-slot="memo-header-actions"]');
+      expect(rail?.firstElementChild).toContainElement(edit);
+
+      fireEvent.click(edit);
+      expect(state.openEditor).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("location")).toHaveTextContent("/memos/123|null");
+
+      // The reaction picker and the menu are still there and still take their clicks.
+      fireEvent.click(screen.getByRole("button", { name: "add-reaction" }));
+      fireEvent.click(screen.getByRole("button", { name: "memo-actions" }));
+      expect(state.openEditor).toHaveBeenCalledOnce();
+    });
+
+    it("shows no pencil on a memo the viewer cannot edit", () => {
+      state.readonly = true;
+      renderHeader();
+      expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "common.open" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["an archived memo", () => (state.isArchived = true), "/memos/123"],
+      ["a comment", () => (state.parent = "memos/1"), "/memos/123"],
+      ["a share page", () => {}, "/memos/shares/tok"],
+    ])("shows no pencil on %s", (_label, arrange, path) => {
+      arrange();
+      renderHeader(path);
+      expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+    });
+
+    it.each(["none", "edit", "open"] as const)("ignores a double-click on the header blank (double-click %s)", (action) => {
+      state.doubleClickAction = action;
+      const { container } = renderHeader();
+      fireEvent.doubleClick(container.querySelector('[data-slot="memo-header-leading"]') as HTMLElement);
+      expect(state.openEditor).not.toHaveBeenCalled();
+      expect(screen.getByTestId("location")).toHaveTextContent("/memos/123|null");
     });
   });
 });
