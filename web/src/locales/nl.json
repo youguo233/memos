@@ -283,7 +283,14 @@
     "remove-location": "Locatie verwijderen",
     "recording-unsupported": "Audio opnemen wordt niet ondersteund in deze browser.",
     "microphone-denied": "Toegang tot de microfoon is geweigerd.",
-    "recording-failed": "Kan audio-opname niet starten."
+    "recording-failed": "Kan audio-opname niet starten.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Postvak-item laden mislukt",

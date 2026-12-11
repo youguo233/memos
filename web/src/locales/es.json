@@ -283,7 +283,14 @@
     "remove-location": "Quitar ubicación",
     "recording-unsupported": "Este navegador no admite la grabación de audio.",
     "microphone-denied": "Se denegó el permiso del micrófono.",
-    "recording-failed": "No se pudo iniciar la grabación de audio."
+    "recording-failed": "No se pudo iniciar la grabación de audio.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Error al cargar el elemento de bandeja de entrada",

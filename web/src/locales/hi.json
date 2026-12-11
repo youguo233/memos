@@ -283,7 +283,14 @@
     "remove-location": "स्थान हटाएँ",
     "recording-unsupported": "इस ब्राउज़र में ऑडियो रिकॉर्डिंग समर्थित नहीं है।",
     "microphone-denied": "माइक्रोफ़ोन की अनुमति अस्वीकार कर दी गई।",
-    "recording-failed": "ऑडियो रिकॉर्डिंग शुरू नहीं हो सकी।"
+    "recording-failed": "ऑडियो रिकॉर्डिंग शुरू नहीं हो सकी।",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "इनबॉक्स आइटम लोड करने में विफल",

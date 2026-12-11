@@ -3,14 +3,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSourceMode } from "@/hooks/useSourceMode";
+import { MEMO_EDITING_SESSION_ATTRIBUTE } from "@/lib/keyboard-shortcuts";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString } from "@/utils/memo";
-
 import { AudioRecorderPanel, EditorContent, EditorMetadata, FocusModeExitButton, FocusModeOverlay, TimestampPopover } from "./components";
 import { EditorSuggestions } from "./components/EditorSuggestions";
+import { UnsavedChangesDialog } from "./components/UnsavedChangesDialog";
 import { FOCUS_MODE_STYLES } from "./constants";
 import type { EditorFileOrigin } from "./extensions";
 import {
@@ -20,18 +21,20 @@ import {
   useAudioRecorder,
   useAutoSave,
   useBlobUrls,
+  useEditorShortcuts,
   useFocusMode,
   useInlineImageUpload,
   useMemoInit,
   useMemoSave,
 } from "./hooks";
 import { canChooseSpaceFor } from "./initialState";
-import { cacheService, errorService, transcriptionService } from "./services";
+import { cacheService, errorService, transcriptionService, validationService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
 import { EditorToolbar } from "./Toolbar";
 import type { EditorViewToggles, EditSessionProps } from "./types";
 import type { LocalFile } from "./types/attachment";
 import type { EditorController, EditorPosition } from "./types/editorController";
+import { captureBaseline, type EditBaseline, hasUnsavedChanges } from "./unsavedChanges";
 
 /**
  * An editing session over the draft store MemoEditor provides: the editor with the
@@ -116,6 +119,32 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const { discardDraft } = useAutoSave(draftKey, isInitialized && isDraftCacheEnabled);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
+
+  // What the session started from, to tell whether Escape would drop unsaved changes.
+  // A new memo or comment starts from its restored draft (or nothing); an edit, from the memo.
+  const baselineRef = useRef<EditBaseline | undefined>(undefined);
+  const baselineCreateTimeRef = useRef<Date | undefined>(undefined);
+  if (isInitialized && baselineRef.current === undefined) {
+    baselineRef.current = captureBaseline(getState());
+    baselineCreateTimeRef.current = defaultCreateTime;
+  }
+  // The calendar can pick another day while a new memo is open; that moves the starting
+  // point rather than counting as the user's change.
+  useEffect(() => {
+    const baseline = baselineRef.current;
+    if (memo || !baseline || baselineCreateTimeRef.current === defaultCreateTime) return;
+    const previous = baselineCreateTimeRef.current;
+    baselineCreateTimeRef.current = defaultCreateTime;
+    const followsPreviousDefault = (time?: Date) => time === undefined || time.getTime() === previous?.getTime();
+    baselineRef.current = {
+      ...baseline,
+      timestamps: {
+        createTime: followsPreviousDefault(baseline.timestamps.createTime) ? defaultCreateTime : baseline.timestamps.createTime,
+        updateTime: followsPreviousDefault(baseline.timestamps.updateTime) ? defaultCreateTime : baseline.timestamps.updateTime,
+      },
+    };
+  }, [defaultCreateTime, memo]);
+  const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
 
   // Live-sync the draft's createTime/updateTime to the calendar-derived prop.
   // Only applies in create mode; edit mode owns its own timestamps. Runs after
@@ -242,6 +271,64 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onCancel?.();
   }, [onCancel, rememberCursor]);
 
+  const focusEditor = useCallback(() => editorRef.current?.focus(), []);
+
+  /** Leaves editing: closes the session where its host offers a way out, else blurs the composer in place. */
+  const leaveEditing = useCallback(() => {
+    if (onCancel) {
+      handleCancel();
+      return;
+    }
+    const container = editorContainerRef.current;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && container?.contains(active)) active.blur();
+    if (getState().ui.isFocusMode) animateFocusMode(() => dispatch(actions.toggleFocusMode()));
+  }, [actions, animateFocusMode, dispatch, editorContainerRef, getState, handleCancel, onCancel]);
+
+  /** Drops what changed since the session opened, and the draft that holds it, then leaves. */
+  const discardAndLeave = useCallback(() => {
+    const baseline = baselineRef.current;
+    setUnsavedDialogOpen(false);
+    if (!onCancel && baseline) {
+      dispatch(actions.updateContent(baseline.content));
+      dispatch(actions.setMetadata(baseline.metadata));
+      dispatch(actions.setTimestamps(baseline.timestamps));
+      dispatch(actions.setLocalFiles([...baseline.localFiles]));
+    }
+    // Stops the unmount flush from writing the discarded draft back. A draft the session
+    // opened with is put back, so discarding drops only what changed since then.
+    if (isDraftCacheEnabled) {
+      discardDraft();
+      if (onCancel && baseline && (baseline.content || baseline.metadata.attachments.length > 0)) {
+        cacheService.saveNow(draftKey, {
+          content: baseline.content,
+          attachments: baseline.metadata.attachments,
+          location: baseline.metadata.location ?? null,
+          space: baseline.metadata.space,
+          visibility: baseline.metadata.visibility,
+        });
+      }
+    }
+    leaveEditing();
+  }, [actions, discardDraft, dispatch, draftKey, isDraftCacheEnabled, leaveEditing, onCancel]);
+
+  const continueEditing = useCallback(() => {
+    setUnsavedDialogOpen(false);
+    // The dialog returns focus to where it was after it closes; focus the editor after that.
+    setTimeout(focusEditor, 0);
+  }, [focusEditor]);
+
+  const handleEscape = useCallback(() => {
+    const state = getState();
+    if (state.ui.isLoading.saving || state.ui.justSaved) return;
+    const baseline = baselineRef.current;
+    if (baseline && hasUnsavedChanges(state, baseline, memoName)) {
+      setUnsavedDialogOpen(true);
+      return;
+    }
+    leaveEditing();
+  }, [getState, leaveEditing, memoName]);
+
   const handleStartAudioRecording = async () => {
     setIsAudioRecorderOpen(true);
     await audioRecorder.startRecording();
@@ -311,7 +398,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
         onToggleFocusMode: handleToggleFocusMode,
       };
 
-  const handleSave = useMemoSave({
+  const saveMemo = useMemoSave({
     memoName,
     parentMemoName,
     defaultSpace,
@@ -321,6 +408,26 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onConfirm,
     onCancel: onCancel ? handleCancel : undefined,
   });
+  const handleSave = useCallback(() => {
+    void saveMemo();
+  }, [saveMemo]);
+
+  const saveAndLeave = useCallback(async () => {
+    const saved = await saveMemo();
+    // A refused or failed save keeps the session, and the question, open.
+    if (!saved) return;
+    setUnsavedDialogOpen(false);
+    // A host that stays mounted after saving (the Home composer) still leaves focus mode.
+    if (!onCancel && getState().ui.isFocusMode) animateFocusMode(() => dispatch(actions.toggleFocusMode()));
+  }, [actions, animateFocusMode, dispatch, getState, onCancel, saveMemo]);
+
+  useEditorShortcuts({
+    containerRef: editorContainerRef,
+    onSave: handleSave,
+    onEscape: handleEscape,
+    suspended: unsavedDialogOpen,
+  });
+  const canSaveFromDialog = useEditorSelector((s) => validationService.canSave(s).valid);
 
   return (
     <>
@@ -338,6 +445,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
       <div
         ref={editorContainerRef}
+        {...{ [MEMO_EDITING_SESSION_ATTRIBUTE]: "" }}
         className={cn(
           "group w-full flex flex-col justify-between items-start gap-2",
           // A card that is the frame already supplies the background, border and padding, and
@@ -425,6 +533,14 @@ export const EditSession: React.FC<EditSessionProps> = ({
           />
         </div>
       </div>
+      <UnsavedChangesDialog
+        open={unsavedDialogOpen}
+        canSave={canSaveFromDialog}
+        saving={isSaving}
+        onContinue={continueEditing}
+        onDiscard={discardAndLeave}
+        onSave={() => void saveAndLeave()}
+      />
     </>
   );
 };

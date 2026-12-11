@@ -283,7 +283,14 @@
     "remove-location": "Hely eltávolítása",
     "recording-unsupported": "Ez a böngésző nem támogatja a hangfelvételt.",
     "microphone-denied": "A mikrofonhoz való hozzáférés megtagadva.",
-    "recording-failed": "Nem sikerült elindítani a hangfelvételt."
+    "recording-failed": "Nem sikerült elindítani a hangfelvételt.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Nem sikerült betölteni az értesítést",

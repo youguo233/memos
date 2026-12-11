@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowUpLeftFromCircleIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo as useReactMemo, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import MemoCommentSection, { type MemoCommentSectionHandle } from "@/components/MemoCommentSection";
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
@@ -23,6 +23,7 @@ import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { findMemoAnchorTarget } from "@/utils/markdown-manipulation";
+import { useMemoDetailShortcuts } from "./useMemoDetailShortcuts";
 
 const MemoSidebarRegistration = ({
   memo,
@@ -187,6 +188,15 @@ const MemoDetail = () => {
     handleCommentsOpen();
     void commentSectionRef.current?.openEditor();
   }, [handleCommentsOpen]);
+
+  // Keyboard shortcuts: Escape or h goes back home, r opens the comment box.
+  const navigate = useNavigate();
+  const goHome = useCallback(() => navigate(ROUTES.HOME), [navigate]);
+  useMemoDetailShortcuts({
+    enabled: !isShareMode && !!memo,
+    onBackHome: goHome,
+    onReply: handleCommentCreate,
+  });
 
   // Scroll to the hash target once it's in the DOM. The effect re-runs as the memo loads (footnote
   // anchors) and as comments arrive (comment anchors), since the target may render in either; the

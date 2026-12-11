@@ -321,7 +321,14 @@
     "remove-location": "Noņemt atrašanās vietu",
     "recording-unsupported": "Šī pārlūkprogramma neatbalsta audio ierakstīšanu.",
     "microphone-denied": "Piekļuve mikrofonam tika liegta.",
-    "recording-failed": "Neizdevās sākt audio ierakstīšanu."
+    "recording-failed": "Neizdevās sākt audio ierakstīšanu.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Neizdevās ielādēt iesūtnes vienumu",

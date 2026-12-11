@@ -322,7 +322,14 @@
     "remove-location": "移除位置",
     "recording-unsupported": "此浏览器不支持录音。",
     "microphone-denied": "麦克风权限被拒绝。",
-    "recording-failed": "无法开始录音。"
+    "recording-failed": "无法开始录音。",
+    "unsaved-changes": {
+      "title": "未保存的更改",
+      "description": "当前内容有未保存的更改，请选择下一步操作。",
+      "continue-editing": "继续编辑",
+      "discard": "放弃更改并退出",
+      "save-and-exit": "保存并退出"
+    }
   },
   "inbox": {
     "failed-to-load": "加载失败",

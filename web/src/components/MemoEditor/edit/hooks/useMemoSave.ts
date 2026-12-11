@@ -44,7 +44,7 @@ export function useMemoSave({
   discardDraft,
   onConfirm,
   onCancel,
-}: UseMemoSaveOptions): () => Promise<void> {
+}: UseMemoSaveOptions): () => Promise<boolean> {
   const t = useTranslate();
   const queryClient = useQueryClient();
   const { mutateAsync: createMemo } = useCreateMemo();
@@ -52,15 +52,16 @@ export function useMemoSave({
   const { markNewMemo } = useNewMemo();
   const { actions, dispatch, getState } = useEditorContext();
 
-  return useCallback(async () => {
+  /** Saves, and resolves true when the memo was written or the edit had nothing to save. */
+  return useCallback(async (): Promise<boolean> => {
     const state = getState();
     // A repeated shortcut during the saved confirmation is not an error worth
     // a toast; the save already landed and the host is closing.
-    if (state.ui.justSaved) return;
+    if (state.ui.justSaved) return false;
     const { valid, reason, detail } = validationService.canSave(state);
     if (!valid) {
       showErrorToast(reason ? t(reason, detail ? { url: detail } : undefined) : t("editor.validation.cannot-save"));
-      return;
+      return false;
     }
 
     dispatch(actions.setLoading("saving", true));
@@ -118,7 +119,7 @@ export function useMemoSave({
       if (!result.hasChanges) {
         showErrorToast(t("editor.no-changes-detected"));
         onCancel?.();
-        return;
+        return true;
       }
 
       // Prevent the autosave unmount flush from restoring the saved draft.
@@ -153,6 +154,7 @@ export function useMemoSave({
         markNewMemo((currentName) => (currentName === memoName ? null : currentName));
       }
       onConfirm?.(result.memoName);
+      return true;
     } catch (error) {
       keepUploadedFiles();
       if (uploaded.size > 0) {
@@ -168,6 +170,7 @@ export function useMemoSave({
       dispatch(actions.setLoading("saving", false));
       dispatch(actions.setJustSaved(false));
     }
+    return false;
   }, [
     actions,
     createMemo,

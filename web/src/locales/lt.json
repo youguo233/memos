@@ -321,7 +321,14 @@
     "remove-location": "Pašalinti vietą",
     "recording-unsupported": "Ši naršyklė nepalaiko garso įrašymo.",
     "microphone-denied": "Prieiga prie mikrofono atmesta.",
-    "recording-failed": "Nepavyko pradėti garso įrašymo."
+    "recording-failed": "Nepavyko pradėti garso įrašymo.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Nepavyko įkelti gautųjų elemento",

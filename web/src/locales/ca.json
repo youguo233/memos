@@ -283,7 +283,14 @@
     "remove-location": "Elimina la ubicació",
     "recording-unsupported": "Aquest navegador no admet l'enregistrament d'àudio.",
     "microphone-denied": "S'ha denegat el permís del micròfon.",
-    "recording-failed": "No s'ha pogut iniciar l'enregistrament d'àudio."
+    "recording-failed": "No s'ha pogut iniciar l'enregistrament d'àudio.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Error en carregar la bústia",

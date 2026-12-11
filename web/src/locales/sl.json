@@ -283,7 +283,14 @@
     "remove-location": "Odstrani lokacijo",
     "recording-unsupported": "Ta brskalnik ne podpira snemanja zvoka.",
     "microphone-denied": "Dostop do mikrofona je bil zavrnjen.",
-    "recording-failed": "Snemanja zvoka ni bilo mogoče začeti."
+    "recording-failed": "Snemanja zvoka ni bilo mogoče začeti.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Ni bilo mogoče naložiti elementa prejetega",

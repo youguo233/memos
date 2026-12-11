@@ -283,7 +283,14 @@
     "remove-location": "Standort entfernen",
     "recording-unsupported": "Audioaufnahme wird in diesem Browser nicht unterstützt.",
     "microphone-denied": "Der Zugriff auf das Mikrofon wurde verweigert.",
-    "recording-failed": "Audioaufnahme konnte nicht gestartet werden."
+    "recording-failed": "Audioaufnahme konnte nicht gestartet werden.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Fehler beim Laden des Eintrags",

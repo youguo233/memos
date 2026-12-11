@@ -321,7 +321,14 @@
     "remove-location": "Odstrániť polohu",
     "recording-unsupported": "Tento prehliadač nepodporuje nahrávanie zvuku.",
     "microphone-denied": "Prístup k mikrofónu bol zamietnutý.",
-    "recording-failed": "Nahrávanie zvuku sa nepodarilo spustiť."
+    "recording-failed": "Nahrávanie zvuku sa nepodarilo spustiť.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Nepodarilo sa načítať položku doručenej pošty",

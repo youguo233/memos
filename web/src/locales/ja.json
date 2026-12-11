@@ -283,7 +283,14 @@
     "remove-location": "場所を削除",
     "recording-unsupported": "このブラウザーは音声録音に対応していません。",
     "microphone-denied": "マイクへのアクセスが拒否されました。",
-    "recording-failed": "音声録音を開始できませんでした。"
+    "recording-failed": "音声録音を開始できませんでした。",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "受信トレイアイテムの読み込みに失敗しました",

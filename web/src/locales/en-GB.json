@@ -283,7 +283,14 @@
     "remove-location": "Remove location",
     "recording-unsupported": "Audio recording is not supported in this browser.",
     "microphone-denied": "Microphone permission was denied.",
-    "recording-failed": "Failed to start audio recording."
+    "recording-failed": "Failed to start audio recording.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Failed to load inbox item",

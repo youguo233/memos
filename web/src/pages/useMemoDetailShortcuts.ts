@@ -1,0 +1,52 @@
+import { useEffect, useRef } from "react";
+import { hasEditingSession, hasOpenOverlay, isComposingKey, isPlainKey, isTypingTarget } from "@/lib/keyboard-shortcuts";
+
+interface MemoDetailShortcutOptions {
+  enabled: boolean;
+  /** Escape or h, while nothing is being edited. */
+  onBackHome: () => void;
+  /** r, while nothing is being edited. */
+  onReply: () => void;
+}
+
+/**
+ * Detail-page keys: Escape or h goes back home, r opens the comment box. None of them
+ * fires while typing, while an IME composes, while a dialog, menu or preview is open, or
+ * while a memo or comment is being edited; there Escape belongs to the editing session.
+ */
+export function useMemoDetailShortcuts({ enabled, onBackHome, onReply }: MemoDetailShortcutOptions) {
+  const handlers = useRef({ onBackHome, onReply });
+  handlers.current = { onBackHome, onReply };
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isPlainKey(event) || event.shiftKey || isComposingKey(event)) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      const isEscape = key === "Escape";
+      if (!isEscape && key !== "h" && key !== "r") return;
+      if (hasOpenOverlay()) return;
+
+      if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) {
+        // Escape while typing in a comment or another field only leaves that field.
+        const active = document.activeElement;
+        if (isEscape && active instanceof HTMLElement && isTypingTarget(active)) {
+          event.preventDefault();
+          active.blur();
+        }
+        return;
+      }
+
+      // An open editing session owns Escape; h and r would navigate away from unsaved edits.
+      if (hasEditingSession()) return;
+
+      event.preventDefault();
+      if (key === "r") handlers.current.onReply();
+      else handlers.current.onBackHome();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enabled]);
+}

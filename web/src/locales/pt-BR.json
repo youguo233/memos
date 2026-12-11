@@ -283,7 +283,14 @@
     "remove-location": "Remover local",
     "recording-unsupported": "A gravação de áudio não é compatível com este navegador.",
     "microphone-denied": "A permissão do microfone foi negada.",
-    "recording-failed": "Falha ao iniciar a gravação de áudio."
+    "recording-failed": "Falha ao iniciar a gravação de áudio.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Falha ao carregar item da caixa de entrada",

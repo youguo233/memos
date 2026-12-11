@@ -283,7 +283,14 @@
     "remove-location": "إزالة الموقع",
     "recording-unsupported": "تسجيل الصوت غير مدعوم في هذا المتصفح.",
     "microphone-denied": "تم رفض إذن الميكروفون.",
-    "recording-failed": "فشل بدء تسجيل الصوت."
+    "recording-failed": "فشل بدء تسجيل الصوت.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "فشل تحميل عنصر صندوق الوارد",

@@ -321,7 +321,14 @@
     "remove-location": "Αφαίρεση τοποθεσίας",
     "recording-unsupported": "Η εγγραφή ήχου δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης.",
     "microphone-denied": "Η άδεια χρήσης μικροφώνου απορρίφθηκε.",
-    "recording-failed": "Η έναρξη της εγγραφής ήχου απέτυχε."
+    "recording-failed": "Η έναρξη της εγγραφής ήχου απέτυχε.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Η φόρτωση του στοιχείου των εισερχομένων απέτυχε",

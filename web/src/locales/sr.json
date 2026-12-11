@@ -321,7 +321,14 @@
     "remove-location": "Уклони локацију",
     "recording-unsupported": "Овај прегледач не подржава снимање звука.",
     "microphone-denied": "Приступ микрофону је одбијен.",
-    "recording-failed": "Покретање снимања звука није успело."
+    "recording-failed": "Покретање снимања звука није успело.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Учитавање ставке пријемног сандучета није успело",

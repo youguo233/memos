@@ -283,7 +283,14 @@
     "remove-location": "მდებარეობის წაშლა",
     "recording-unsupported": "ეს ბრაუზერი აუდიოს ჩაწერას არ უჭერს მხარს.",
     "microphone-denied": "მიკროფონზე წვდომა უარყოფილია.",
-    "recording-failed": "აუდიოს ჩაწერის დაწყება ვერ მოხერხდა."
+    "recording-failed": "აუდიოს ჩაწერის დაწყება ვერ მოხერხდა.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "ინბოქსის ელემენტის ჩატვირთვა ვერ მოხერხდა",

@@ -362,7 +362,14 @@
     "remove-location": "移除位置",
     "recording-unsupported": "此瀏覽器不支援錄音。",
     "microphone-denied": "麥克風權限遭拒。",
-    "recording-failed": "無法開始錄音。"
+    "recording-failed": "無法開始錄音。",
+    "unsaved-changes": {
+      "title": "未儲存的變更",
+      "description": "目前內容有未儲存的變更，請選擇下一步操作。",
+      "continue-editing": "繼續編輯",
+      "discard": "放棄變更並離開",
+      "save-and-exit": "儲存並離開"
+    }
   },
   "inbox": {
     "failed-to-load": "載入失敗",

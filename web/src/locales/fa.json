@@ -283,7 +283,14 @@
     "remove-location": "حذف مکان",
     "recording-unsupported": "ضبط صدا در این مرورگر پشتیبانی نمی‌شود.",
     "microphone-denied": "اجازه دسترسی به میکروفون رد شد.",
-    "recording-failed": "شروع ضبط صدا ناموفق بود."
+    "recording-failed": "شروع ضبط صدا ناموفق بود.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "بارگذاری آیتم صندوق ورودی ناموفق بود",

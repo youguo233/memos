@@ -283,7 +283,14 @@
     "remove-location": "Ta bort plats",
     "recording-unsupported": "Ljudinspelning stöds inte i den här webbläsaren.",
     "microphone-denied": "Åtkomst till mikrofonen nekades.",
-    "recording-failed": "Det gick inte att starta ljudinspelningen."
+    "recording-failed": "Det gick inte att starta ljudinspelningen.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Misslyckades att ladda inkorgsobjekt",

@@ -283,7 +283,14 @@
     "remove-location": "Retirer l'emplacement",
     "recording-unsupported": "L'enregistrement audio n'est pas pris en charge par ce navigateur.",
     "microphone-denied": "L'accès au microphone a été refusé.",
-    "recording-failed": "Impossible de démarrer l'enregistrement audio."
+    "recording-failed": "Impossible de démarrer l'enregistrement audio.",
+    "unsaved-changes": {
+      "title": "Unsaved changes",
+      "description": "This memo has unsaved changes. What would you like to do?",
+      "continue-editing": "Continue editing",
+      "discard": "Discard changes and exit",
+      "save-and-exit": "Save and exit"
+    }
   },
   "inbox": {
     "failed-to-load": "Échec du chargement de l'élément",
