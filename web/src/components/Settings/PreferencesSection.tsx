@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { Select, Switch } from "@usememos/ui";
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
+import { isDoubleClickAction, updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
 import { loadLocale, useTranslate } from "@/utils/i18n";
@@ -38,6 +38,15 @@ const PreferencesSection = () => {
 
   const visibilityOptions = useMemo(
     () => DEFAULT_VISIBILITY_OPTIONS.map((option) => ({ value: option.name, label: t(option.labelKey) })),
+    [t],
+  );
+
+  const doubleClickOptions = useMemo(
+    () => [
+      { value: "none", label: t("setting.preference.double-click-none") },
+      { value: "edit", label: t("setting.preference.double-click-edit") },
+      { value: "open", label: t("setting.preference.double-click-open") },
+    ],
     [t],
   );
 
@@ -177,15 +186,23 @@ const PreferencesSection = () => {
             />
           </SettingListItem>
 
-          <SettingListItem
-            label={t("setting.preference.double-click-edit")}
-            description={t("setting.preference.double-click-edit-description")}
-          >
-            <Switch
-              aria-label={t("setting.preference.double-click-edit")}
-              checked={devicePreferences.doubleClickEdit}
-              onCheckedChange={(doubleClickEdit) => updateDevicePreferences({ doubleClickEdit })}
-            />
+          <SettingListItem label={t("setting.preference.double-click")} description={t("setting.preference.double-click-description")}>
+            <Select.Root
+              value={devicePreferences.doubleClickAction}
+              items={doubleClickOptions}
+              onValueChange={(value) => isDoubleClickAction(value) && updateDevicePreferences({ doubleClickAction: value })}
+            >
+              <Select.Trigger className="min-w-fit" aria-label={t("setting.preference.double-click")}>
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Popup>
+                {doubleClickOptions.map((option) => (
+                  <Select.Item key={option.value} value={option.value} className="whitespace-nowrap">
+                    {option.label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Root>
           </SettingListItem>
         </SettingList>
       </SettingGroup>

@@ -8,6 +8,11 @@ const state = vi.hoisted(() => ({
   creator: undefined as { username: string; displayName: string; avatarUrl: string } | undefined,
   currentUser: undefined as { name: string } | undefined,
   isEditing: false,
+  readonly: false,
+  parent: undefined as string | undefined,
+  isArchived: false,
+  doubleClickAction: "none" as "none" | "edit" | "open",
+  openEditor: vi.fn(),
 }));
 
 vi.mock("@/components/RelativeTime", () => ({
@@ -47,14 +52,14 @@ vi.mock("@/i18n", () => ({
 
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
-    memo: { name: "memos/123", visibility: 1, pinned: false, space: "spaces/product" },
+    memo: { name: "memos/123", visibility: 1, pinned: false, space: "spaces/product", parent: state.parent },
     creator: state.creator,
     currentUser: state.currentUser,
     parentPage: "/explore?filter=tagSearch%3Awork",
-    isArchived: false,
-    readonly: false,
+    isArchived: state.isArchived,
+    readonly: state.readonly,
     isEditing: state.isEditing,
-    openEditor: vi.fn(),
+    openEditor: state.openEditor,
   }),
   useMemoViewDerived: () => ({
     createTime: new Date("2026-08-26T00:00:00Z"),
@@ -67,6 +72,10 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
 
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
+}));
+
+vi.mock("@/hooks/useDevicePreferences", () => ({
+  useDevicePreferences: () => ({ linkPreview: true, doubleClickAction: state.doubleClickAction }),
 }));
 
 const LocationProbe = () => {
@@ -83,6 +92,11 @@ describe("MemoHeader navigation", () => {
     state.creator = undefined;
     state.currentUser = undefined;
     state.isEditing = false;
+    state.readonly = false;
+    state.parent = undefined;
+    state.isArchived = false;
+    state.doubleClickAction = "none";
+    state.openEditor.mockReset();
   });
 
   it("steps aside while the card edits in place", () => {
@@ -172,5 +186,62 @@ describe("MemoHeader navigation", () => {
 
     expect(metadata).toContainElement(timestamp);
     expect(space.closest("a, button")).toBeNull();
+  });
+
+  describe("hover action when double-clicking opens the memo", () => {
+    const renderHeader = (path = "/") =>
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <MemoHeader />
+          <LocationProbe />
+        </MemoryRouter>,
+      );
+
+    it.each(["none", "edit"] as const)("keeps the open link when double-click is %s", (action) => {
+      state.doubleClickAction = action;
+      renderHeader();
+
+      const open = screen.getByRole("link", { name: "common.open" });
+      expect(open).toHaveAttribute("href", "/memos/123");
+      expect(open.parentElement).toHaveClass("sm:hidden", "sm:group-hover:flex", "sm:group-focus-within:flex");
+      expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+    });
+
+    it("turns the hover square into an edit button that opens the editor", () => {
+      state.doubleClickAction = "open";
+      renderHeader();
+
+      expect(screen.queryByRole("link", { name: "common.open" })).not.toBeInTheDocument();
+      const edit = screen.getByRole("button", { name: "common.edit" });
+      expect(edit).toHaveAttribute("type", "button");
+      expect(edit.parentElement).toHaveClass("sm:hidden", "sm:group-hover:flex", "sm:group-focus-within:flex");
+      expect(edit.querySelector(".lucide-pencil")).toBeInTheDocument();
+
+      fireEvent.click(edit);
+      expect(state.openEditor).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("location")).toHaveTextContent("/|null");
+    });
+
+    it("keeps the open link on a memo the viewer cannot edit", () => {
+      state.doubleClickAction = "open";
+      state.readonly = true;
+      renderHeader();
+
+      expect(screen.getByRole("link", { name: "common.open" })).toHaveAttribute("href", "/memos/123");
+      expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["a comment", () => (state.parent = "memos/1"), "/"],
+      ["an archived memo", () => (state.isArchived = true), "/"],
+      ["the memo's own page", () => {}, "/memos/123"],
+    ])("adds no hover button on %s", (_label, arrange, path) => {
+      state.doubleClickAction = "open";
+      arrange();
+      renderHeader(path);
+
+      expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "common.open" })).not.toBeInTheDocument();
+    });
   });
 });

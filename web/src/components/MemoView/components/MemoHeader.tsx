@@ -1,8 +1,9 @@
 import { Badge, Button, buttonClasses, Popover, Tooltip } from "@usememos/ui";
-import { ArrowUpRightIcon, SmilePlusIcon } from "lucide-react";
+import { ArrowUpRightIcon, PencilIcon, SmilePlusIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import RelativeTime from "@/components/RelativeTime";
 import { useNewMemo } from "@/contexts/NewMemoContext";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import i18n from "@/i18n";
 import { useUserTimeZone } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
   const location = useLocation();
   const { createTime, updateTime, displayTime: memoDisplayTime, isDisplayingUpdatedTime, relativeTimeFormat } = useMemoViewDerived();
   const { newMemoName } = useNewMemo();
+  const { doubleClickAction } = useDevicePreferences();
   const visibilityOption = getVisibilityOption(memo.visibility);
 
   const timeValue = isArchived ? (
@@ -97,16 +99,31 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
       >
         {!memo.parent && !isArchived && !isMemoDetailPath(location.pathname, memo.name) && (
           <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex">
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                aria-label={t("common.open")}
-                className={MEMO_HEADER_ACTION_CLASSES}
-                render={<Link to={`/${memo.name}`} state={createMemoNavigationState(parentPage)} viewTransition />}
-              >
-                <ArrowUpRightIcon />
-              </Tooltip.Trigger>
-              <Tooltip.Popup>{t("common.open")}</Tooltip.Popup>
-            </Tooltip.Root>
+            {/* When double-clicking opens the memo, this square edits instead, so the two do not
+                repeat each other. A memo the viewer cannot edit keeps the open link. */}
+            {doubleClickAction === "open" && !readonly ? (
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  aria-label={t("common.edit")}
+                  className={MEMO_HEADER_ACTION_CLASSES}
+                  render={<button type="button" onClick={openEditor} />}
+                >
+                  <PencilIcon />
+                </Tooltip.Trigger>
+                <Tooltip.Popup>{t("common.edit")}</Tooltip.Popup>
+              </Tooltip.Root>
+            ) : (
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  aria-label={t("common.open")}
+                  className={MEMO_HEADER_ACTION_CLASSES}
+                  render={<Link to={`/${memo.name}`} state={createMemoNavigationState(parentPage)} viewTransition />}
+                >
+                  <ArrowUpRightIcon />
+                </Tooltip.Trigger>
+                <Tooltip.Popup>{t("common.open")}</Tooltip.Popup>
+              </Tooltip.Root>
+            )}
           </span>
         )}
         {currentUser && !isArchived && (

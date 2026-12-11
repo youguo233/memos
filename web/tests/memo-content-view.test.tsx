@@ -30,7 +30,7 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
 }));
 
 vi.mock("@/hooks/useDevicePreferences", () => ({
-  useDevicePreferences: () => ({ linkPreview: state.linkPreview, doubleClickEdit: false }),
+  useDevicePreferences: () => ({ linkPreview: state.linkPreview, doubleClickAction: "none" }),
 }));
 vi.mock("@/contexts/MentionResolutionContext", () => ({ useResolvedMentionUsernames: () => state.resolved }));
 vi.mock("@/hooks/useNavigateTo", () => ({ default: () => state.navigateTo }));

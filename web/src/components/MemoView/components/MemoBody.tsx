@@ -42,7 +42,13 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     toggleBlurVisibility,
   } = useMemoViewContext();
 
-  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({ readonly, openEditor, openPreview });
+  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({
+    readonly,
+    memoName: memo.name,
+    parentPage,
+    openEditor,
+    openPreview,
+  });
 
   const referencedMemos = memo.relations.filter(isReferenceRelation);
   // Memoized so AttachmentListView's own useMemo chain keeps its cache across body renders.

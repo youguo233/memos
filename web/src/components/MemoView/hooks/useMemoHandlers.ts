@@ -1,16 +1,25 @@
 import { useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import type { PreviewMediaItem } from "@/utils/media-item";
+import { createMemoNavigationState, isMemoDetailPath } from "../navigation";
 
 interface UseMemoHandlersOptions {
   readonly: boolean;
+  memoName: string;
+  parentPage: string;
   openEditor: () => void;
   openPreview: (items: string | string[] | PreviewMediaItem[], index?: number) => void;
 }
 
+/** Elements whose own double-click meaning (following, toggling, selecting) wins over the memo's. */
+const INTERACTIVE_TARGET_SELECTOR = 'a, button, input, textarea, select, label, summary, [role="button"], [role="link"], [role="checkbox"]';
+
 export const useMemoHandlers = (options: UseMemoHandlersOptions) => {
-  const { readonly, openEditor, openPreview } = options;
-  const { doubleClickEdit } = useDevicePreferences();
+  const { readonly, memoName, parentPage, openEditor, openPreview } = options;
+  const { doubleClickAction } = useDevicePreferences();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const handleMemoContentClick = useCallback(
     (e: React.MouseEvent) => {
@@ -27,13 +36,22 @@ export const useMemoHandlers = (options: UseMemoHandlersOptions) => {
 
   const handleMemoContentDoubleClick = useCallback(
     (e: React.MouseEvent) => {
-      if (readonly) return;
-      if (doubleClickEdit) {
+      if (doubleClickAction === "edit") {
+        if (readonly) return;
         e.preventDefault();
         openEditor();
+        return;
       }
+      if (doubleClickAction !== "open") return;
+      // Opening works for read-only memos too; the memo's own page has nowhere to go.
+      if (isMemoDetailPath(location.pathname, memoName)) return;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      // While picking memos for a batch action, a double-click should not leave the list.
+      if (targetEl?.closest("[data-selecting]")) return;
+      if (targetEl?.closest(INTERACTIVE_TARGET_SELECTOR)) return;
+      navigate(`/${memoName}`, { state: createMemoNavigationState(parentPage), viewTransition: true });
     },
-    [readonly, openEditor, doubleClickEdit],
+    [readonly, openEditor, doubleClickAction, location.pathname, memoName, parentPage, navigate],
   );
 
   return { handleMemoContentClick, handleMemoContentDoubleClick };

@@ -59,12 +59,56 @@ describe("PreferencesSection", () => {
     render(<PreferencesSection />);
 
     fireEvent.click(screen.getByRole("switch", { name: "memo.link-preview" }));
-    fireEvent.click(screen.getByRole("switch", { name: "setting.preference.double-click-edit" }));
 
-    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({ linkPreview: false, doubleClickEdit: true });
+    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
+      linkPreview: false,
+      doubleClickAction: "none",
+      doubleClickEdit: false,
+    });
     expect(mocks.mutate).not.toHaveBeenCalled();
 
     act(() => updateDevicePreferences({ linkPreview: true }));
     expect(screen.getByRole("switch", { name: "memo.link-preview" })).toBeChecked();
+  });
+});
+
+describe("PreferencesSection double-click choice", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("offers off, edit and open, starting from off", async () => {
+    render(<PreferencesSection />);
+
+    const trigger = screen.getByRole("combobox", { name: "setting.preference.double-click" });
+    expect(trigger).toHaveTextContent("setting.preference.double-click-none");
+
+    fireEvent.click(trigger);
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "setting.preference.double-click-none",
+      "setting.preference.double-click-edit",
+      "setting.preference.double-click-open",
+    ]);
+  });
+
+  it("shows a legacy enabled switch as double-click to edit and stores the open choice", async () => {
+    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ linkPreview: true, doubleClickEdit: true }));
+    render(<PreferencesSection />);
+
+    const trigger = screen.getByRole("combobox", { name: "setting.preference.double-click" });
+    expect(trigger).toHaveTextContent("setting.preference.double-click-edit");
+
+    fireEvent.click(trigger);
+    const open = await screen.findByRole("option", { name: "setting.preference.double-click-open" });
+    // Base UI's Select commits a choice on pointer press and release, as a real click does.
+    fireEvent.pointerDown(open);
+    fireEvent.pointerUp(open);
+    fireEvent.click(open);
+
+    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
+      linkPreview: true,
+      doubleClickAction: "open",
+      doubleClickEdit: false,
+    });
+    expect(mocks.mutate).not.toHaveBeenCalled();
   });
 });
