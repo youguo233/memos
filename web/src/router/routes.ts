@@ -18,6 +18,7 @@ export const ROUTES = {
   AUTH_SIGNUP: "/auth/signup",
   AUTH_ADMIN: "/auth/admin",
   AUTH_CALLBACK: "/auth/callback",
+  AUTH_ALIPAY_WAIT: "/auth/alipay-wait",
   SHARED_MEMO: "/memos/shares",
 } as const;
 

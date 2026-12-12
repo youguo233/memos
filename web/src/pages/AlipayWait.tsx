@@ -1,0 +1,163 @@
+import { Button } from "@usememos/ui";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { setAccessToken } from "@/auth-state";
+import { useAuth } from "@/contexts/AuthContext";
+import useNavigateTo from "@/hooks/useNavigateTo";
+import { ROUTES } from "@/router/routes";
+import {
+  claimAlipayMobileAttempt,
+  clearAlipayMobileAttempt,
+  getAlipayMobileAttemptStatus,
+  loadAlipayMobileAttempt,
+  type AlipayMobileStoredAttempt,
+} from "@/utils/alipay-mobile";
+import { buildAuthRoute, getSafeRedirectPath } from "@/utils/auth-redirect";
+import { useTranslate } from "@/utils/i18n";
+
+type WaitPhase = "missing" | "waiting" | "claiming" | "done" | "error";
+
+const AlipayWait = () => {
+  const t = useTranslate();
+  const navigateTo = useNavigateTo();
+  const { initialize } = useAuth();
+  const [attempt, setAttempt] = useState<AlipayMobileStoredAttempt | null>(null);
+  const [phase, setPhase] = useState<WaitPhase>("waiting");
+  const [errorMessage, setErrorMessage] = useState("");
+  const launchedRef = useRef(false);
+  const claimingRef = useRef(false);
+
+  useEffect(() => {
+    const stored = loadAlipayMobileAttempt();
+    if (!stored) {
+      setPhase("missing");
+      return;
+    }
+    setAttempt(stored);
+  }, []);
+
+  useEffect(() => {
+    if (!attempt || launchedRef.current) {
+      return;
+    }
+    launchedRef.current = true;
+    const launchKey = `alipay_mobile_launched:${attempt.attemptId}`;
+    // Auto-open once per attempt so Back from Alipay does not immediately relaunch.
+    if (sessionStorage.getItem(launchKey)) {
+      return;
+    }
+    sessionStorage.setItem(launchKey, "1");
+    // Navigate away to Alipay so Back returns to this waiting page.
+    window.location.assign(attempt.launchUrl);
+  }, [attempt]);
+
+  useEffect(() => {
+    if (!attempt || phase === "missing" || phase === "done" || phase === "error") {
+      return;
+    }
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const status = await getAlipayMobileAttemptStatus(attempt.attemptId);
+        if (cancelled) {
+          return;
+        }
+        if (status.status === "confirmed" || status.status === "claimed") {
+          if (claimingRef.current) {
+            return;
+          }
+          claimingRef.current = true;
+          setPhase("claiming");
+          const claimed = await claimAlipayMobileAttempt(
+            attempt.attemptId,
+            attempt.claimSecret,
+            attempt.flowMode === "link",
+          );
+          if (cancelled) {
+            return;
+          }
+          if (claimed.accessToken) {
+            setAccessToken(claimed.accessToken, claimed.accessTokenExpireTime ? new Date(claimed.accessTokenExpireTime) : undefined);
+          }
+          clearAlipayMobileAttempt();
+          setPhase("done");
+          await initialize();
+          navigateTo(getSafeRedirectPath(attempt.returnUrl || claimed.returnUrl) ?? ROUTES.HOME);
+          return;
+        }
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        // Keep polling on transient errors; only hard-fail when the attempt is gone.
+        const message = error instanceof Error ? error.message : t("error.authenticate-failed");
+        if (/not found|expired/i.test(message)) {
+          setPhase("error");
+          setErrorMessage(message);
+          clearAlipayMobileAttempt();
+        }
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [attempt, initialize, navigateTo, phase, t]);
+
+  const openAlipayAgain = () => {
+    if (attempt?.launchUrl) {
+      window.location.assign(attempt.launchUrl);
+    }
+  };
+
+  if (phase === "missing") {
+    return (
+      <div className="p-4 py-24 w-full h-full flex flex-col justify-center items-center gap-4">
+        <div className="max-w-lg text-center mu-body opacity-80" role="alert">
+          {t("auth.alipay-wait-missing")}
+        </div>
+        <Link to={buildAuthRoute({ autoSignIn: false })} className="mu-body text-mu-accent hover:underline">
+          {t("auth.back-to-sign-in")}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 py-24 w-full h-full flex flex-col justify-center items-center gap-4">
+      <div className="max-w-lg w-full flex flex-col items-center gap-3 text-center">
+        <h1 className="mu-title text-mu-ink">{t("auth.alipay-wait-title")}</h1>
+        <p className="mu-body text-mu-ink-muted whitespace-pre-wrap">{t("auth.alipay-wait-description")}</p>
+        {attempt?.confirmationCode ? (
+          <div className="rounded-lg border border-mu-border bg-mu-bg-soft px-6 py-4">
+            <div className="mu-caption text-mu-ink-muted mb-1">{t("auth.alipay-wait-code-label")}</div>
+            <div className="font-mono text-2xl tracking-[0.3em] text-mu-ink" data-testid="alipay-confirmation-code">
+              {attempt.confirmationCode}
+            </div>
+          </div>
+        ) : null}
+        {phase === "error" ? (
+          <div className="mu-body text-mu-danger whitespace-pre-wrap" role="alert">
+            {errorMessage || t("error.authenticate-failed")}
+          </div>
+        ) : (
+          <p className="mu-caption text-mu-ink-muted">
+            {phase === "claiming" ? t("auth.alipay-wait-claiming") : t("auth.alipay-wait-polling")}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <Button variant="neutral" onClick={openAlipayAgain} disabled={!attempt?.launchUrl || phase === "claiming"}>
+            {t("auth.alipay-open-again")}
+          </Button>
+          <Link to={buildAuthRoute({ autoSignIn: false, redirect: attempt?.returnUrl })} className="mu-body text-mu-accent hover:underline">
+            {t("auth.back-to-sign-in")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AlipayWait;

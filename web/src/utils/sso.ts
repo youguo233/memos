@@ -1,6 +1,11 @@
 import { absolutifyLink } from "@/lib/browser";
 import { ROUTES } from "@/router/routes";
 import { IdentityProvider, IdentityProvider_Type } from "@/types/proto/api/idp_service_pb";
+import {
+  buildAlipayAuthorizeURL,
+  shouldUseAlipayMobileLaunch,
+  startAlipayMobileFlow,
+} from "@/utils/alipay-mobile";
 import { getSafeRedirectPath } from "@/utils/auth-redirect";
 import { storeOAuthState } from "@/utils/oauth";
 
@@ -38,12 +43,7 @@ async function buildAuthorizeURL(
 ): Promise<string> {
   const alipayConfig = getAlipaySSOConfig(identityProvider);
   if (alipayConfig) {
-    const authUrl = new URL("https://openauth.alipay.com/oauth2/publicAppAuthorize.htm");
-    authUrl.searchParams.set("app_id", alipayConfig.appId);
-    authUrl.searchParams.set("scope", alipayConfig.scope?.trim() || "auth_user");
-    authUrl.searchParams.set("redirect_uri", redirectUri);
-    authUrl.searchParams.set("state", state);
-    return authUrl.toString();
+    return buildAlipayAuthorizeURL(alipayConfig.appId, alipayConfig.scope, redirectUri, state);
   }
 
   const config = getOAuth2SSOConfig(identityProvider);
@@ -66,10 +66,13 @@ async function buildAuthorizeURL(
   return authUrl.toString();
 }
 
-/** Prepares OAuth/Alipay state and returns the provider authorize URL. */
+/** Prepares OAuth/Alipay state and returns the provider authorize URL (or Alipay wait page on mobile). */
 export async function prepareSSOSignIn(identityProvider: IdentityProvider, redirectTarget?: string): Promise<string> {
   if (!canStartSSO(identityProvider)) {
     throw new Error("Identity provider configuration is invalid.");
+  }
+  if (getAlipaySSOConfig(identityProvider) && shouldUseAlipayMobileLaunch()) {
+    return startAlipayMobileFlow(identityProvider, "signin", { redirectTarget });
   }
   const redirectUri = absolutifyLink(ROUTES.AUTH_CALLBACK);
   const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "signin", getSafeRedirectPath(redirectTarget));
@@ -79,6 +82,9 @@ export async function prepareSSOSignIn(identityProvider: IdentityProvider, redir
 export async function prepareSSOLink(identityProvider: IdentityProvider, linkingUserName: string, returnUrl?: string): Promise<string> {
   if (!canStartSSO(identityProvider)) {
     throw new Error("Identity provider configuration is invalid.");
+  }
+  if (getAlipaySSOConfig(identityProvider) && shouldUseAlipayMobileLaunch()) {
+    return startAlipayMobileFlow(identityProvider, "link", { redirectTarget: returnUrl, linkingUserName });
   }
   const redirectUri = absolutifyLink(ROUTES.AUTH_CALLBACK);
   const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "link", returnUrl, linkingUserName);

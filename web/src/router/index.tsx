@@ -16,6 +16,7 @@ const AdminSignIn = lazyWithReload(() => import("@/pages/AdminSignIn"));
 const About = lazyWithReload(() => import("@/pages/About"));
 const Archived = lazyWithReload(() => import("@/pages/Archived"));
 const AuthCallback = lazyWithReload(() => import("@/pages/AuthCallback"));
+const AlipayWait = lazyWithReload(() => import("@/pages/AlipayWait"));
 const MemoMap = lazyWithReload(() => import("@/pages/Map"));
 const Calendar = lazyWithReload(() => import("@/pages/Calendar"));
 const Home = lazyWithReload(() => import("@/pages/Home"));
@@ -74,6 +75,7 @@ export const routeConfig: RouteObject[] = [
           // authenticated tab elsewhere must not block it from consuming its
           // one-time OAuth state. Keep it outside the guest-only subtree.
           { path: "callback", element: <AuthCallback /> },
+          { path: "alipay-wait", element: <AlipayWait /> },
           {
             element: <RequireInstanceInitializationRoute />,
             children: [
