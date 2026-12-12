@@ -80,10 +80,14 @@ export function shouldUseAlipayMobileLaunch(
   return false;
 }
 
+/** Alipay app scheme that opens the website authorize URL inside the Alipay app. */
+export function buildAlipayAppSchemeURL(authorizeURL: string): string {
+  return `alipays://platformapi/startapp?appId=20000067&url=${encodeURIComponent(authorizeURL)}`;
+}
+
 /** Wraps the website authorize URL so mobile browsers open it inside the Alipay app. */
 export function wrapAlipayMobileLaunchURL(authorizeURL: string): string {
-  const scheme = `alipays://platformapi/startapp?appId=20000067&url=${encodeURIComponent(authorizeURL)}`;
-  return `https://ds.alipay.com/?scheme=${encodeURIComponent(scheme)}`;
+  return `https://ds.alipay.com/?scheme=${encodeURIComponent(buildAlipayAppSchemeURL(authorizeURL))}`;
 }
 
 export function buildAlipayAuthorizeURL(appId: string, scope: string | undefined, redirectUri: string, state: string): string {

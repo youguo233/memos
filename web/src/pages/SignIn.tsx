@@ -1,5 +1,6 @@
 import { Separator } from "@usememos/ui";
 import { ArrowRightIcon, LockIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AuthPageLayout, { AuthEmptyState, AuthLinkPrompt, AuthOptionsLoading } from "@/components/AuthPageLayout";
 import IdentityProviderButtons from "@/components/IdentityProviderButtons";
@@ -9,6 +10,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { useIdentityProviderList } from "@/hooks/useIdentityProviderQueries";
 import { passkeySupported } from "@/lib/passkey";
 import { ROUTES } from "@/router/routes";
+import { loadAlipayMobileAttempt } from "@/utils/alipay-mobile";
 import { AUTH_REDIRECT_PARAM, appendSearchParams, getSafeRedirectPath } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
 
@@ -19,6 +21,15 @@ const SignIn = () => {
   const { identityProviderList, isLoading: identityProvidersLoading, isSuccess: identityProvidersLoaded } = useIdentityProviderList();
   const redirectTarget = getSafeRedirectPath(searchParams.get(AUTH_REDIRECT_PARAM));
   const signUpPath = appendSearchParams(ROUTES.AUTH_SIGNUP, searchParams);
+  // A mobile Alipay sign-in that was started but not finished (for example the user pressed Back
+  // from the waiting page). Offer to resume it; never redirect automatically, which would fight Back.
+  const [hasPendingAlipayAttempt, setHasPendingAlipayAttempt] = useState(false);
+  useEffect(() => {
+    const check = () => setHasPendingAlipayAttempt(loadAlipayMobileAttempt()?.flowMode === "signin");
+    check();
+    window.addEventListener("pageshow", check);
+    return () => window.removeEventListener("pageshow", check);
+  }, []);
 
   const passwordAuthAllowed = !instanceGeneralSetting.disallowPasswordAuth;
   const hasIdentityProviders = identityProviderList.length > 0;
@@ -33,6 +44,13 @@ const SignIn = () => {
 
   return (
     <AuthPageLayout title={t("common.sign-in")} subtitle={showAuthOptions ? t("auth.welcome-back") : undefined}>
+      {hasPendingAlipayAttempt && (
+        <div className="mb-4 rounded-lg border border-mu-border bg-mu-bg-soft px-4 py-3 text-center" data-testid="alipay-pending-attempt">
+          <Link to={ROUTES.AUTH_ALIPAY_WAIT} className="mu-body text-mu-accent hover:underline">
+            {t("auth.alipay-continue-pending")}
+          </Link>
+        </div>
+      )}
       {identityProvidersLoading ? (
         <AuthOptionsLoading />
       ) : showAuthOptions ? (

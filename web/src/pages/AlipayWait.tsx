@@ -1,4 +1,4 @@
-import { Button } from "@usememos/ui";
+import { buttonClasses } from "@usememos/ui";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { setAccessToken } from "@/auth-state";
@@ -6,11 +6,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { ROUTES } from "@/router/routes";
 import {
+  type AlipayMobileStoredAttempt,
+  buildAlipayAppSchemeURL,
   claimAlipayMobileAttempt,
   clearAlipayMobileAttempt,
   getAlipayMobileAttemptStatus,
   loadAlipayMobileAttempt,
-  type AlipayMobileStoredAttempt,
 } from "@/utils/alipay-mobile";
 import { buildAuthRoute, getSafeRedirectPath } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
@@ -24,7 +25,6 @@ const AlipayWait = () => {
   const [attempt, setAttempt] = useState<AlipayMobileStoredAttempt | null>(null);
   const [phase, setPhase] = useState<WaitPhase>("waiting");
   const [errorMessage, setErrorMessage] = useState("");
-  const launchedRef = useRef(false);
   const claimingRef = useRef(false);
 
   useEffect(() => {
@@ -35,21 +35,6 @@ const AlipayWait = () => {
     }
     setAttempt(stored);
   }, []);
-
-  useEffect(() => {
-    if (!attempt || launchedRef.current) {
-      return;
-    }
-    launchedRef.current = true;
-    const launchKey = `alipay_mobile_launched:${attempt.attemptId}`;
-    // Auto-open once per attempt so Back from Alipay does not immediately relaunch.
-    if (sessionStorage.getItem(launchKey)) {
-      return;
-    }
-    sessionStorage.setItem(launchKey, "1");
-    // Navigate away to Alipay so Back returns to this waiting page.
-    window.location.assign(attempt.launchUrl);
-  }, [attempt]);
 
   useEffect(() => {
     if (!attempt || phase === "missing" || phase === "done" || phase === "error") {
@@ -68,11 +53,7 @@ const AlipayWait = () => {
           }
           claimingRef.current = true;
           setPhase("claiming");
-          const claimed = await claimAlipayMobileAttempt(
-            attempt.attemptId,
-            attempt.claimSecret,
-            attempt.flowMode === "link",
-          );
+          const claimed = await claimAlipayMobileAttempt(attempt.attemptId, attempt.claimSecret, attempt.flowMode === "link");
           if (cancelled) {
             return;
           }
@@ -100,17 +81,33 @@ const AlipayWait = () => {
     };
     void poll();
     const timer = window.setInterval(() => void poll(), 2000);
+    // Returning from the Alipay tab/app: check right away instead of waiting for the next tick.
+    const pollIfVisible = () => {
+      if (document.visibilityState !== "hidden") {
+        void poll();
+      }
+    };
+    document.addEventListener("visibilitychange", pollIfVisible);
+    window.addEventListener("pageshow", pollIfVisible);
+    window.addEventListener("focus", pollIfVisible);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", pollIfVisible);
+      window.removeEventListener("pageshow", pollIfVisible);
+      window.removeEventListener("focus", pollIfVisible);
     };
   }, [attempt, initialize, navigateTo, phase, t]);
 
-  const openAlipayAgain = () => {
-    if (attempt?.launchUrl) {
-      window.location.assign(attempt.launchUrl);
-    }
-  };
+  // This tab must stay on the waiting page, so nothing navigates to Alipay on load.
+  // The primary link uses the alipays:// app scheme in this tab: it hands off to the Alipay app
+  // instead of loading an https page, so this waiting page stays put. The ds.alipay.com https
+  // fallback would replace this page if opened here, so it opens in a new tab.
+  const schemeUrl = attempt?.authorizeUrl
+    ? buildAlipayAppSchemeURL(attempt.authorizeUrl)
+    : attempt?.launchUrl
+      ? new URL(attempt.launchUrl, window.location.href).searchParams.get("scheme") || undefined
+      : undefined;
 
   if (phase === "missing") {
     return (
@@ -124,6 +121,8 @@ const AlipayWait = () => {
       </div>
     );
   }
+
+  const canOpen = Boolean(attempt) && phase !== "claiming" && phase !== "error";
 
   return (
     <div className="p-4 py-24 w-full h-full flex flex-col justify-center items-center gap-4">
@@ -148,13 +147,30 @@ const AlipayWait = () => {
           </p>
         )}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-          <Button variant="neutral" onClick={openAlipayAgain} disabled={!attempt?.launchUrl || phase === "claiming"}>
-            {t("auth.alipay-open-again")}
-          </Button>
+          {canOpen && schemeUrl ? (
+            <a href={schemeUrl} className={buttonClasses({ variant: "neutral" })} data-testid="alipay-open-link">
+              {t("auth.alipay-open")}
+            </a>
+          ) : (
+            <span className={buttonClasses({ variant: "neutral" })} aria-disabled="true">
+              {t("auth.alipay-open")}
+            </span>
+          )}
           <Link to={buildAuthRoute({ autoSignIn: false, redirect: attempt?.returnUrl })} className="mu-body text-mu-accent hover:underline">
             {t("auth.back-to-sign-in")}
           </Link>
         </div>
+        {canOpen && attempt?.launchUrl ? (
+          <a
+            href={attempt.launchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mu-caption text-mu-ink-muted hover:underline"
+            data-testid="alipay-open-fallback-link"
+          >
+            {t("auth.alipay-open-fallback")}
+          </a>
+        ) : null}
       </div>
     </div>
   );
