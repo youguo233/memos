@@ -114,4 +114,18 @@ describe("Alipay mobile waiting page", () => {
     expect(localStorage.getItem("alipay_mobile_attempt")).toBeNull();
     expect(assign).not.toHaveBeenCalled();
   });
+  it("navigates after a delayed claim, even though the page switches to finishing", async () => {
+    storeAttempt();
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/claim")) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return jsonResponse({ status: "claimed", accessToken: "tok", returnUrl: "" });
+      }
+      return jsonResponse({ attemptId: "attempt-1", status: "confirmed", confirmationCode: "AB12CD" });
+    });
+    renderWait();
+    await waitFor(() => expect(screen.getByText("auth.alipay-wait-claiming")).toBeTruthy());
+    await waitFor(() => expect(mocks.navigateTo).toHaveBeenCalled());
+    expect(localStorage.getItem("alipay_mobile_attempt")).toBeNull();
+  });
 });

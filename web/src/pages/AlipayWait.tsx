@@ -26,6 +26,8 @@ const AlipayWait = () => {
   const [phase, setPhase] = useState<WaitPhase>("waiting");
   const [errorMessage, setErrorMessage] = useState("");
   const claimingRef = useRef(false);
+  const finishedRef = useRef(false);
+  const stoppedRef = useRef(false);
 
   useEffect(() => {
     const stored = loadAlipayMobileAttempt();
@@ -37,42 +39,48 @@ const AlipayWait = () => {
   }, []);
 
   useEffect(() => {
-    if (!attempt || phase === "missing" || phase === "done" || phase === "error") {
+    if (!attempt) {
       return;
     }
     let cancelled = false;
     const poll = async () => {
+      if (cancelled || claimingRef.current || finishedRef.current || stoppedRef.current) {
+        return;
+      }
       try {
         const status = await getAlipayMobileAttemptStatus(attempt.attemptId);
-        if (cancelled) {
+        if (cancelled || finishedRef.current || stoppedRef.current) {
           return;
         }
         if (status.status === "confirmed" || status.status === "claimed") {
-          if (claimingRef.current) {
+          if (claimingRef.current || finishedRef.current) {
             return;
           }
           claimingRef.current = true;
           setPhase("claiming");
+          // Do not treat the "claiming" re-render as a cancellation. That phase
+          // change used to restart this effect, mark the in-flight claim cancelled,
+          // and skip navigation after the server had already signed the user in.
           const claimed = await claimAlipayMobileAttempt(attempt.attemptId, attempt.claimSecret, attempt.flowMode === "link");
-          if (cancelled) {
-            return;
-          }
           if (claimed.accessToken) {
             setAccessToken(claimed.accessToken, claimed.accessTokenExpireTime ? new Date(claimed.accessTokenExpireTime) : undefined);
           }
           clearAlipayMobileAttempt();
+          finishedRef.current = true;
           setPhase("done");
           await initialize();
           navigateTo(getSafeRedirectPath(attempt.returnUrl || claimed.returnUrl) ?? ROUTES.HOME);
           return;
         }
       } catch (error) {
+        claimingRef.current = false;
         if (cancelled) {
           return;
         }
         // Keep polling on transient errors; only hard-fail when the attempt is gone.
         const message = error instanceof Error ? error.message : t("error.authenticate-failed");
         if (/not found|expired/i.test(message)) {
+          stoppedRef.current = true;
           setPhase("error");
           setErrorMessage(message);
           clearAlipayMobileAttempt();
@@ -97,7 +105,7 @@ const AlipayWait = () => {
       window.removeEventListener("pageshow", pollIfVisible);
       window.removeEventListener("focus", pollIfVisible);
     };
-  }, [attempt, initialize, navigateTo, phase, t]);
+  }, [attempt, initialize, navigateTo, t]);
 
   // This tab must stay on the waiting page, so nothing navigates to Alipay on load.
   // The primary link uses the alipays:// app scheme in this tab: it hands off to the Alipay app
