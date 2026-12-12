@@ -33,14 +33,14 @@ import (
 //	POST /api/v1/alipay-mobile/attempts/{id}/claim
 
 const (
-	alipayMobileAttemptTTL   = 10 * time.Minute
-	alipayMobileFlowSignIn   = "signin"
-	alipayMobileFlowLink     = "link"
-	alipayMobileStatusPending     = "pending"
-	alipayMobileStatusAuthorized  = "authorized"
-	alipayMobileStatusConfirmed   = "confirmed"
-	alipayMobileStatusClaimed     = "claimed"
-	alipayBuiltinBrowserAppID     = "20000067"
+	alipayMobileAttemptTTL       = 10 * time.Minute
+	alipayMobileFlowSignIn       = "signin"
+	alipayMobileFlowLink         = "link"
+	alipayMobileStatusPending    = "pending"
+	alipayMobileStatusAuthorized = "authorized"
+	alipayMobileStatusConfirmed  = "confirmed"
+	alipayMobileStatusClaimed    = "claimed"
+	alipayBuiltinBrowserAppID    = "20000067"
 )
 
 type alipayMobileAttempt struct {
@@ -50,6 +50,7 @@ type alipayMobileAttempt struct {
 	IdentityProviderName string
 	FlowMode             string
 	ReturnURL            string
+	RedirectURI          string
 	LinkingUserID        int32
 	LinkingUserName      string
 	Status               string
@@ -192,6 +193,7 @@ type alipayMobileCreateRequest struct {
 	FlowMode         string `json:"flowMode"`
 	ReturnURL        string `json:"returnUrl"`
 	LinkingUserName  string `json:"linkingUserName"`
+	RedirectURI      string `json:"redirectUri"`
 }
 
 func (s *APIService) handleAlipayMobileCreateAttempt(w http.ResponseWriter, r *http.Request) {
@@ -263,7 +265,13 @@ func (s *APIService) handleAlipayMobileCreateAttempt(w http.ResponseWriter, r *h
 	}
 	attemptID := random.UUID()
 	now := time.Now()
-	redirectURI := absoluteCallbackURL(r)
+	redirectURI := strings.TrimSpace(req.RedirectURI)
+	if redirectURI == "" {
+		redirectURI = absoluteCallbackURL(r)
+	} else if !validAlipayCallbackURI(redirectURI) {
+		jsonError(w, http.StatusBadRequest, "invalid redirectUri")
+		return
+	}
 	authorizeURL, err := alipayIDP.AuthURL(redirectURI, attemptID)
 	if err != nil {
 		jsonError(w, http.StatusInternalServerError, "failed to build authorize URL")
@@ -276,6 +284,7 @@ func (s *APIService) handleAlipayMobileCreateAttempt(w http.ResponseWriter, r *h
 		IdentityProviderName: req.IdentityProvider,
 		FlowMode:             flowMode,
 		ReturnURL:            req.ReturnURL,
+		RedirectURI:          redirectURI,
 		LinkingUserID:        linkingUserID,
 		LinkingUserName:      linkingUserName,
 		Status:               alipayMobileStatusPending,
@@ -285,15 +294,29 @@ func (s *APIService) handleAlipayMobileCreateAttempt(w http.ResponseWriter, r *h
 	putAlipayMobileAttempt(attempt)
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"attemptId":         attemptID,
-		"claimSecret":       claimSecret,
-		"confirmationCode":  confirmationCode,
-		"authorizeUrl":      authorizeURL,
-		"launchUrl":         wrapAlipayMobileLaunchURL(authorizeURL),
-		"flowMode":          flowMode,
-		"returnUrl":         req.ReturnURL,
-		"expiresAt":         attempt.ExpiresAt.UTC().Format(time.RFC3339),
+		"attemptId":        attemptID,
+		"claimSecret":      claimSecret,
+		"confirmationCode": confirmationCode,
+		"authorizeUrl":     authorizeURL,
+		"launchUrl":        wrapAlipayMobileLaunchURL(authorizeURL),
+		"flowMode":         flowMode,
+		"returnUrl":        req.ReturnURL,
+		"expiresAt":        attempt.ExpiresAt.UTC().Format(time.RFC3339),
 	})
+}
+
+func validAlipayCallbackURI(raw string) bool {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if parsed.Scheme != "https" && parsed.Scheme != "http" {
+		return false
+	}
+	if parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return false
+	}
+	return parsed.Path == "/auth/callback"
 }
 
 func absoluteCallbackURL(r *http.Request) string {
@@ -316,19 +339,19 @@ func (s *APIService) handleAlipayMobileGetAttempt(w http.ResponseWriter, r *http
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"attemptId":         attempt.ID,
-		"status":            attempt.Status,
-		"confirmationCode":  attempt.ConfirmationCode,
-		"flowMode":          attempt.FlowMode,
-		"returnUrl":         attempt.ReturnURL,
-		"expiresAt":         attempt.ExpiresAt.UTC().Format(time.RFC3339),
+		"attemptId":        attempt.ID,
+		"status":           attempt.Status,
+		"confirmationCode": attempt.ConfirmationCode,
+		"flowMode":         attempt.FlowMode,
+		"returnUrl":        attempt.ReturnURL,
+		"expiresAt":        attempt.ExpiresAt.UTC().Format(time.RFC3339),
 	})
 }
 
 type alipayMobileAuthorizeRequest struct {
-	Code         string `json:"code"`
-	RedirectURI  string `json:"redirectUri"`
-	ClaimSecret  string `json:"claimSecret"`
+	Code        string `json:"code"`
+	RedirectURI string `json:"redirectUri"`
+	ClaimSecret string `json:"claimSecret"`
 }
 
 func (s *APIService) handleAlipayMobileAuthorize(w http.ResponseWriter, r *http.Request) {
@@ -343,15 +366,17 @@ func (s *APIService) handleAlipayMobileAuthorize(w http.ResponseWriter, r *http.
 		jsonError(w, http.StatusBadRequest, "code is required")
 		return
 	}
-	redirectURI := strings.TrimSpace(req.RedirectURI)
-	if redirectURI == "" {
-		redirectURI = absoluteCallbackURL(r)
-	}
-
 	attempt, ok := getAlipayMobileAttempt(id)
 	if !ok {
 		jsonError(w, http.StatusNotFound, "attempt not found or expired")
 		return
+	}
+	redirectURI := strings.TrimSpace(attempt.RedirectURI)
+	if redirectURI == "" {
+		redirectURI = strings.TrimSpace(req.RedirectURI)
+	}
+	if redirectURI == "" {
+		redirectURI = absoluteCallbackURL(r)
 	}
 	if attempt.Status != alipayMobileStatusPending {
 		// Idempotent re-entry after a reload in Alipay's webview.
@@ -557,11 +582,11 @@ func (s *APIService) finishAlipayMobileSignInClaim(w http.ResponseWriter, r *htt
 	}
 	applyHeaderCarrierCookies(w, sctx)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":                 alipayMobileStatusClaimed,
-		"accessToken":            accessToken,
-		"accessTokenExpireTime":  expiresAt.UTC().Format(time.RFC3339),
-		"flowMode":               updated.FlowMode,
-		"returnUrl":              updated.ReturnURL,
+		"status":                alipayMobileStatusClaimed,
+		"accessToken":           accessToken,
+		"accessTokenExpireTime": expiresAt.UTC().Format(time.RFC3339),
+		"flowMode":              updated.FlowMode,
+		"returnUrl":             updated.ReturnURL,
 	})
 }
 

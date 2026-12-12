@@ -119,6 +119,7 @@ export async function createAlipayMobileAttempt(input: {
   flowMode: AlipayMobileFlowMode;
   returnUrl?: string;
   linkingUserName?: string;
+  redirectUri?: string;
 }): Promise<AlipayMobileCreateResponse> {
   return callAlipayMobile<AlipayMobileCreateResponse>(
     "/api/v1/alipay-mobile/attempts",
@@ -127,6 +128,7 @@ export async function createAlipayMobileAttempt(input: {
       body: JSON.stringify({
         identityProvider: input.identityProvider,
         flowMode: input.flowMode,
+        redirectUri: input.redirectUri || "",
         returnUrl: input.returnUrl || "",
         linkingUserName: input.linkingUserName || "",
       }),
@@ -225,6 +227,9 @@ export async function startAlipayMobileFlow(
     flowMode,
     returnUrl,
     linkingUserName: options?.linkingUserName,
+    // Use the browser's own callback URL. The server sits behind TLS termination,
+    // so guessing the scheme from the request can produce http:// and Alipay rejects it.
+    redirectUri: absolutifyLink("/auth/callback"),
   });
   saveAlipayMobileAttempt({
     attemptId: created.attemptId,
