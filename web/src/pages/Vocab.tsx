@@ -3,6 +3,7 @@ import { BookAIcon, DownloadIcon, PencilIcon, Trash2Icon, UploadIcon, Volume2Ico
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isTypingTarget } from "@/lib/hotkeys";
+import { isComposingKey, isModKey } from "@/lib/keyboard-shortcuts";
 import { getUserTimezone } from "@/lib/timezone";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -356,11 +357,15 @@ const Vocab = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
 
+  const savingRef = useRef(false);
+
   const saveCard = async () => {
+    if (savingRef.current) return;
     if (!form.term.trim() || !form.definition.trim()) {
       showErrorToast(t("vocab.required"));
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       if (editingUid) {
@@ -382,9 +387,29 @@ const Vocab = () => {
         showErrorToast(error instanceof Error ? error.message : t("vocab.saveFailed"));
       }
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
+
+  // Mod+S (Cmd/Ctrl+S) on the "add" tab saves the current card, like the save button,
+  // but only when the card can actually be saved: a term and a definition. The browser's
+  // own "save page" is always suppressed while the tab is open.
+  const saveCardRef = useRef(saveCard);
+  saveCardRef.current = saveCard;
+  const canSaveCard = Boolean(form.term.trim() && form.definition.trim());
+  useEffect(() => {
+    if (tab !== "add") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || isComposingKey(event)) return;
+      if (!isModKey(event) || event.shiftKey || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      if (!canSaveCard || savingRef.current) return;
+      void saveCardRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canSaveCard, tab]);
 
   const startEdit = (card: VocabCard) => {
     setEditingUid(card.uid);
