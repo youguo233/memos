@@ -44,6 +44,30 @@ export const resolveMemoDetailOrigin = (state: unknown, options: ResolveMemoDeta
   return explicitParentPage || (options.memoArchived ? ROUTES.ARCHIVED : ROUTES.HOME);
 };
 
+/**
+ * Whether a recorded origin is a safe in-app Space page (`/spaces/<uid>` and its subpages),
+ * with any query and hash. Only same-origin absolute paths count: no scheme, no `//host`,
+ * no backslashes, and no memo detail or share route.
+ */
+export const isSpacePagePath = (value: unknown): value is string => {
+  if (typeof value !== "string") return false;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return false;
+  if (Array.from(value).some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)) return false;
+  const pathname = value.split(/[?#]/, 1)[0];
+  if (isMemoResourcePath(pathname)) return false;
+  return /^\/spaces\/[^/]+(\/.*)?$/i.test(pathname);
+};
+
+/**
+ * Where Escape leaves a memo detail page: back to the Space page that opened it, with its
+ * full path, query and hash. Anywhere else (Home, other lists, a direct or unsafe entry)
+ * keeps the existing behavior of going Home.
+ */
+export const resolveMemoDetailEscapeTarget = (state: unknown): string => {
+  const from = state && typeof state === "object" ? (state as { from?: unknown }).from : undefined;
+  return isSpacePagePath(from) ? from : ROUTES.HOME;
+};
+
 /** Whether the current route is the canonical detail page for this memo. */
 export const isMemoDetailPath = (pathname: string, memoName: string): boolean => {
   const normalizedPath = normalizePathname(pathname);

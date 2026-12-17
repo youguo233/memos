@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   isArchived: false,
   doubleClickAction: "none" as "none" | "edit" | "open",
   openEditor: vi.fn(),
+  parentPage: "/explore?filter=tagSearch%3Awork",
 }));
 
 vi.mock("@/components/RelativeTime", () => ({
@@ -55,7 +56,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     memo: { name: "memos/123", visibility: 1, pinned: false, space: "spaces/product", parent: state.parent },
     creator: state.creator,
     currentUser: state.currentUser,
-    parentPage: "/explore?filter=tagSearch%3Awork",
+    parentPage: state.parentPage,
     isArchived: state.isArchived,
     readonly: state.readonly,
     isEditing: state.isEditing,
@@ -97,6 +98,7 @@ describe("MemoHeader navigation", () => {
     state.isArchived = false;
     state.doubleClickAction = "none";
     state.openEditor.mockReset();
+    state.parentPage = "/explore?filter=tagSearch%3Awork";
   });
 
   it("steps aside while the card edits in place", () => {

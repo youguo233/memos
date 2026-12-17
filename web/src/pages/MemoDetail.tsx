@@ -6,7 +6,7 @@ import MemoCommentSection, { type MemoCommentSectionHandle } from "@/components/
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
 import { computeCommentAmount } from "@/components/MemoView/MemoViewContext";
-import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
+import { createMemoNavigationState, resolveMemoDetailEscapeTarget, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -190,14 +190,18 @@ const MemoDetail = () => {
     void commentSectionRef.current?.openEditor();
   }, [handleCommentsOpen]);
 
-  // Keyboard shortcuts: Escape or h goes back home, r opens the comment box, e starts editing.
+  // Keyboard shortcuts: Escape goes back to the originating Space page or home, h goes back home, r opens the comment box, e starts editing.
   const navigate = useNavigate();
   const goHome = useCallback(() => navigate(ROUTES.HOME), [navigate]);
+  // Escape returns to the Space page the memo was opened from; h always goes home.
+  const escapeTarget = resolveMemoDetailEscapeTarget(locationState);
+  const goBackOnEscape = useCallback(() => navigate(escapeTarget), [navigate, escapeTarget]);
   // The same memos the action menu offers Edit on: the viewer's own (or an admin's), not archived.
   const canEditMemo = !!memo && memo.state !== State.ARCHIVED && canManageMemo(memo, currentUser);
   useMemoDetailShortcuts({
     enabled: !isShareMode && !!memo,
     onBackHome: goHome,
+    onEscape: goBackOnEscape,
     onReply: handleCommentCreate,
     onEdit: handleEdit,
     canEdit: canEditMemo,

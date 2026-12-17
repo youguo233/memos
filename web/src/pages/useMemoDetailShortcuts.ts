@@ -3,8 +3,10 @@ import { hasEditingSession, hasOpenOverlay, isComposingKey, isPlainKey, isTyping
 
 interface MemoDetailShortcutOptions {
   enabled: boolean;
-  /** Escape or h, while nothing is being edited. */
+  /** h, while nothing is being edited. */
   onBackHome: () => void;
+  /** Escape, while nothing is being edited. Goes back home when omitted. */
+  onEscape?: () => void;
   /** r, while nothing is being edited. */
   onReply: () => void;
   /** e, while nothing is being edited and the viewer may edit the memo. */
@@ -14,14 +16,15 @@ interface MemoDetailShortcutOptions {
 }
 
 /**
- * Detail-page keys: Escape or h goes back home, r opens the comment box, e starts editing
+ * Detail-page keys: Escape goes back to the Space page that opened the memo, or home,
+ * h goes back home, r opens the comment box, e starts editing
  * the memo. None of them
  * fires while typing, while an IME composes, while a dialog, menu or preview is open, or
  * while a memo or comment is being edited; there Escape belongs to the editing session.
  */
-export function useMemoDetailShortcuts({ enabled, onBackHome, onReply, onEdit, canEdit }: MemoDetailShortcutOptions) {
-  const handlers = useRef({ onBackHome, onReply, onEdit, canEdit });
-  handlers.current = { onBackHome, onReply, onEdit, canEdit };
+export function useMemoDetailShortcuts({ enabled, onBackHome, onEscape, onReply, onEdit, canEdit }: MemoDetailShortcutOptions) {
+  const handlers = useRef({ onBackHome, onEscape, onReply, onEdit, canEdit });
+  handlers.current = { onBackHome, onEscape, onReply, onEdit, canEdit };
 
   useEffect(() => {
     if (!enabled) return;
@@ -52,6 +55,7 @@ export function useMemoDetailShortcuts({ enabled, onBackHome, onReply, onEdit, c
         return;
       }
       if (key === "r") handlers.current.onReply();
+      else if (isEscape && handlers.current.onEscape) handlers.current.onEscape();
       else handlers.current.onBackHome();
     };
 
